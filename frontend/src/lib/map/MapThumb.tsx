@@ -1,7 +1,7 @@
+import { Illustration } from '../../components/ui/Illustration';
 import { useState } from 'react';
-import mapLight from '../../assets/illustrations/map.svg';
-import mapDark from '../../assets/illustrations/map-dark.svg';
 import { useMapStyle } from '../../features/profile/settingsApi';
+import { ATLAS_BASE_STYLE, ATLAS_STYLE } from './atlasStyle';
 import { staticMapUrl, type LatLng } from './geo';
 import { DestinationPin } from './MapView';
 
@@ -25,18 +25,22 @@ export function MapThumb({ center, className = '' }: { center: LatLng; className
     // The box keeps the picture's 3:1 shape, so Mapbox's logo and credit in its corners are never cropped.
     <div aria-hidden="true" className={`relative aspect-[3/1] overflow-hidden bg-sand ${className}`}>
       {real ? (
+        // Mapbox's picture service only knows its own styles, so in Atlas the Streets picture gets a paper tint.
         <img
-          src={staticMapUrl(center, style ?? 'mapbox/streets-v12', TOKEN)}
+          src={staticMapUrl(
+            center,
+            style === ATLAS_STYLE ? ATLAS_BASE_STYLE : (style ?? ATLAS_BASE_STYLE),
+            TOKEN,
+          )}
           alt=""
           loading="lazy"
           decoding="async"
           onError={() => setFailed(true)}
-          className="size-full object-cover"
+          className={`size-full object-cover ${style === ATLAS_STYLE ? 'saturate-[0.7] sepia-[0.35]' : ''}`}
         />
       ) : (
         <>
-          <img src={mapLight} alt="" className="size-full object-cover dark:hidden" />
-          <img src={mapDark} alt="" className="hidden size-full object-cover dark:block" />
+          <Illustration name="map" className="size-full object-cover" />
         </>
       )}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-full scale-75">

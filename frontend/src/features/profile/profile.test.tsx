@@ -82,7 +82,8 @@ describe('Settings', () => {
 
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Dark map' })).toBeChecked());
     expect(screen.getByRole('radio', { name: 'Miles' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: '2 hours' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Default sharing time, 2 h' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Map style, Streets' })).toBeInTheDocument();
   });
 
   it('saves each change straight away', async () => {
@@ -93,6 +94,7 @@ describe('Settings', () => {
 
     await user.click(screen.getByRole('switch', { name: 'Dark map' }));
     await user.click(screen.getByRole('radio', { name: 'Miles' }));
+    await user.click(screen.getByRole('button', { name: /^Default sharing time/ }));
     await user.click(screen.getByRole('radio', { name: '8 hours' }));
 
     await waitFor(() =>
@@ -118,12 +120,27 @@ describe('Settings', () => {
     expect(darkMap).not.toBeChecked();
   });
 
-  it('includes the app theme for this device', () => {
+  it('shows the theme for this device and leads to Appearance', async () => {
+    window.localStorage.setItem('squadmap.theme', 'atlas');
     serve();
     renderApp('/me/settings', { settings: null });
 
-    expect(screen.getByRole('group', { name: 'Theme' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'System' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Theme, Atlas' })).toHaveAttribute(
+      'href',
+      '/me/appearance',
+    );
+  });
+
+  it('changes the map style from a sheet and saves it', async () => {
+    const user = userEvent.setup();
+    serve();
+    renderApp('/me/settings', { settings: null });
+
+    await user.click(await screen.findByRole('button', { name: /^Map style/ }));
+    await user.click(screen.getByRole('radio', { name: /Satellite/ }));
+
+    await waitFor(() => expect(saved).toEqual({ ...DEFAULT_SETTINGS, mapStyle: 'satellite' }));
+    expect(screen.getByRole('button', { name: 'Map style, Satellite' })).toBeInTheDocument();
   });
 });
 

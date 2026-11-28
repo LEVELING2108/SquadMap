@@ -1,6 +1,20 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 
+/** The three looks every screen is checked in. */
+const THEMES = ['light', 'dark', 'atlas'] as const;
+
+/**
+ * Opens the next page in one look, with motion reduced. Light and Dark follow the phone's setting; Atlas is
+ * picked in the app, so it is chosen the way the app remembers it. Call before going to the page.
+ */
+async function inTheme(page: Page, theme: (typeof THEMES)[number]) {
+  await page.emulateMedia({ colorScheme: theme === 'dark' ? 'dark' : 'light', reducedMotion: 'reduce' });
+  if (theme === 'atlas') {
+    await page.addInitScript(() => window.localStorage.setItem('squadmap.theme', 'atlas'));
+  }
+}
+
 /** No backend runs in these tests: answer the startup session check with "not signed in". */
 async function withNoSession(page: Page) {
   await page.route('**/api/v1/auth/refresh', (route) =>
@@ -37,11 +51,11 @@ test.describe('welcome screen', () => {
     expect(errors).toEqual([]);
   });
 
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+  for (const theme of THEMES) {
+    test(`has no accessibility violations in ${theme} mode`, async ({ page }) => {
+      await inTheme(page, theme);
       await page.goto('/');
-      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
       const results = await new AxeBuilder({ page })
@@ -82,9 +96,9 @@ const accountScreens = [
 
 test.describe('account screens', () => {
   for (const [name, path, heading] of accountScreens) {
-    for (const colorScheme of ['light', 'dark'] as const) {
-      test(`${name} has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
-        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    for (const theme of THEMES) {
+      test(`${name} has no accessibility violations in ${theme} mode`, async ({ page }) => {
+        await inTheme(page, theme);
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
 
@@ -217,12 +231,12 @@ async function asHostWithATrip(page: Page) {
 }
 
 test.describe('invite screen', () => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`has no accessibility violations in ${colorScheme} mode, with and without the QR dialog`, async ({
+  for (const theme of THEMES) {
+    test(`has no accessibility violations in ${theme} mode, with and without the QR dialog`, async ({
       page,
     }) => {
       await asHostWithATrip(page);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/trip/trip-1/invite');
       await expect(page.getByRole('heading', { name: 'Trip is live' })).toBeVisible();
       await expect(page.getByLabel('Trip code K 7 Q X 2 P 9 T')).toBeVisible();
@@ -293,10 +307,10 @@ test.describe('join screens', () => {
     );
 
   for (const [name, path, heading] of joinScreens) {
-    for (const colorScheme of ['light', 'dark'] as const) {
-      test(`${name} has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+    for (const theme of THEMES) {
+      test(`${name} has no accessibility violations in ${theme} mode`, async ({ page }) => {
         await withAnInvite(page);
-        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+        await inTheme(page, theme);
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
         if (name === 'join') await expect(page.getByText('Saturday at Phoenix')).toBeVisible();
@@ -319,10 +333,10 @@ test.describe('join screens', () => {
     });
   }
 
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`consent has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+  for (const theme of THEMES) {
+    test(`consent has no accessibility violations in ${theme} mode`, async ({ page }) => {
       await withAnInvite(page);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/join/K7QX2P9T');
       await page.getByLabel('Your name').fill('Sourav');
       await page.getByRole('button', { name: 'Continue' }).click();
@@ -338,13 +352,13 @@ test.describe('join screens', () => {
       }
     });
 
-    test(`the QR scanner has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+    test(`the QR scanner has no accessibility violations in ${theme} mode`, async ({ page }) => {
       // Someone who refuses the camera: the dialog explains what to do instead.
       await page.addInitScript(() => {
         navigator.mediaDevices.getUserMedia = () =>
           Promise.reject(new DOMException('denied', 'NotAllowedError'));
       });
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/join');
       await page.getByRole('button', { name: 'Scan QR code' }).click();
       const dialog = page.getByRole('dialog', { name: 'Scan the trip QR code' });
@@ -432,10 +446,10 @@ test.describe('new trip screens', () => {
     }
   }
 
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`destination search has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+  for (const theme of THEMES) {
+    test(`destination search has no accessibility violations in ${theme} mode`, async ({ page }) => {
       await asHostPlanning(page);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/trip/new/destination');
       await expect(page.getByRole('region', { name: 'RECENT' })).toBeVisible();
       expect(await violations(page)).toEqual([]);
@@ -446,9 +460,9 @@ test.describe('new trip screens', () => {
       await tallEnough(page);
     });
 
-    test(`new trip has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+    test(`new trip has no accessibility violations in ${theme} mode`, async ({ page }) => {
       await asHostPlanning(page);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/trip/new/destination');
       await page.getByLabel('Search for a place').fill('phoenix');
       await page.getByRole('button', { name: /Phoenix Marketcity/ }).click();
@@ -459,9 +473,9 @@ test.describe('new trip screens', () => {
       await tallEnough(page);
     });
 
-    test(`choose on map has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+    test(`choose on map has no accessibility violations in ${theme} mode`, async ({ page }) => {
       await asHostPlanning(page);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/trip/new/map');
       // Mapbox is blocked here, so the screen explains and offers search instead.
       await expect(page.getByRole('alert')).toContainText('The map couldn’t load here');
@@ -577,10 +591,10 @@ async function withTripHistory(page: Page) {
 }
 
 test.describe('trip history', () => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+  for (const theme of THEMES) {
+    test(`has no accessibility violations in ${theme} mode`, async ({ page }) => {
       await withTripHistory(page);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/me/history');
       await expect(page.getByRole('list', { name: 'Trips' }).getByRole('listitem')).toHaveCount(3);
 
@@ -653,11 +667,12 @@ test.describe('profile and settings', () => {
   for (const [name, path, heading] of [
     ['profile', '/me', 'Priya'],
     ['settings', '/me/settings', 'Settings'],
+    ['appearance', '/me/appearance', 'Appearance'],
   ] as const) {
-    for (const colorScheme of ['light', 'dark'] as const) {
-      test(`${name} has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+    for (const theme of THEMES) {
+      test(`${name} has no accessibility violations in ${theme} mode`, async ({ page }) => {
         await asHostWithATrip(page);
-        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+        await inTheme(page, theme);
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
         if (name === 'profile') await expect(page.getByLabel('Your numbers')).toContainText('12');
@@ -702,14 +717,19 @@ test.describe('profile and settings', () => {
     await page.keyboard.press('Space');
     await page.getByRole('radio', { name: 'Kilometres' }).focus();
     await page.keyboard.press('ArrowRight');
-    await page.getByRole('radio', { name: '4 hours' }).focus();
-    await page.keyboard.press('ArrowLeft');
-    await expect(page.getByRole('radio', { name: '2 hours' })).toBeChecked();
+    // A row opens a sheet with the current choice focused; the arrows move and Enter picks and closes it.
+    await page.getByRole('button', { name: 'Default sharing time, 4 h' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('radio', { name: '4 hours' })).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Default sharing time, 2 h' })).toBeFocused();
 
     await page.reload();
     await expect(page.getByRole('switch', { name: 'Dark map' })).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByRole('radio', { name: 'Miles' })).toBeChecked();
-    await expect(page.getByRole('radio', { name: '2 hours' })).toBeChecked();
+    await expect(page.getByRole('button', { name: 'Default sharing time, 2 h' })).toBeVisible();
   });
 
   test('the You tab opens the profile, and its settings button opens settings', async ({ page }) => {
@@ -735,10 +755,10 @@ test.describe('account screens', () => {
     ['change password', '/me/password', 'Change password'],
     ['change email', '/me/email', 'Change email'],
   ] as const) {
-    for (const colorScheme of ['light', 'dark'] as const) {
-      test(`${name} has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+    for (const theme of THEMES) {
+      test(`${name} has no accessibility violations in ${theme} mode`, async ({ page }) => {
         await asHostWithATrip(page);
-        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+        await inTheme(page, theme);
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
         if (name === 'edit profile') await expect(page.getByRole('radio')).toHaveCount(5);
@@ -772,12 +792,12 @@ test.describe('account screens', () => {
     });
   }
 
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`the log out everywhere dialog has no accessibility violations in ${colorScheme} mode`, async ({
+  for (const theme of THEMES) {
+    test(`the log out everywhere dialog has no accessibility violations in ${theme} mode`, async ({
       page,
     }) => {
       await asHostWithATrip(page);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/me');
       await page.getByRole('button', { name: 'Log out everywhere else' }).click();
       await expect(page.getByRole('dialog', { name: 'Log out everywhere else?' })).toBeVisible();
@@ -962,10 +982,10 @@ test.describe('alerts', () => {
     await fakePush(page, { permission: 'granted', subscribed: true });
   }
 
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+  for (const theme of THEMES) {
+    test(`has no accessibility violations in ${theme} mode`, async ({ page }) => {
       await withAlerts(page);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/me/alerts');
       await expect(page.getByRole('region', { name: 'Today' }).getByRole('button')).toHaveCount(2);
 
@@ -1082,10 +1102,10 @@ test.describe('home with the map', () => {
     );
   }
 
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`signed in, it has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+  for (const theme of THEMES) {
+    test(`signed in, it has no accessibility violations in ${theme} mode`, async ({ page }) => {
       await asHostOnHome(page);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/home');
       await expect(page.getByRole('link', { name: /Live now · 3 friends/ })).toBeVisible();
 
@@ -1130,8 +1150,8 @@ test.describe('home with the map', () => {
     });
   }
 
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`with cafes shown, it has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+  for (const theme of THEMES) {
+    test(`with cafes shown, it has no accessibility violations in ${theme} mode`, async ({ page }) => {
       await asHostOnHome(page);
       await page.route('**/api/v1/places/nearby?*', (route) =>
         route.fulfill({
@@ -1159,7 +1179,7 @@ test.describe('home with the map', () => {
           ]),
         }),
       );
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/home');
       await page.getByRole('button', { name: 'Cafes' }).click();
       // The pressed chip is solid blue: the scan can't judge contrast on see-through glass, so check it.
@@ -1233,6 +1253,26 @@ test.describe('theme', () => {
     await page.goto('/');
 
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  });
+  test('Atlas, picked on Appearance, stays after a reload whatever the system says', async ({ page }) => {
+    await asHostWithATrip(page);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/me/appearance');
+    await page.locator('label').filter({ hasText: 'Warm paper' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'atlas');
+
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'atlas');
+    await expect(page.getByRole('radio', { name: 'Atlas' })).toBeChecked();
+  });
+
+  test('Match my phone only ever picks Light or Dark', async ({ page }) => {
+    await page.addInitScript(() => window.localStorage.removeItem('squadmap.theme'));
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+    }
   });
 });
 
@@ -1378,10 +1418,10 @@ async function asHostOnTheLiveMap(page: Page) {
 }
 
 test.describe('live map', () => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+  for (const theme of THEMES) {
+    test(`has no accessibility violations in ${theme} mode`, async ({ page }) => {
       const server = await asHostOnTheLiveMap(page);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/trip/trip-1');
       await expect(page.getByRole('heading', { name: '2 friends on the way' })).toBeVisible();
       await expect.poll(server.connected).toBe(true);
@@ -1442,10 +1482,10 @@ test.describe('live map', () => {
     await expect(page.getByText('No connection, showing last known spots')).toBeHidden();
   });
 
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`"Who’s on the way" has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+  for (const theme of THEMES) {
+    test(`"Who’s on the way" has no accessibility violations in ${theme} mode`, async ({ page }) => {
       const server = await asHostOnTheLiveMap(page);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/trip/trip-1');
       await expect(page.getByText('Next: Aman in 4 min · by car')).toBeVisible();
       await expect.poll(server.connected).toBe(true);
@@ -1469,12 +1509,12 @@ test.describe('live map', () => {
     });
   }
 
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`a friend’s details and the map style menu have no accessibility violations in ${colorScheme} mode`, async ({
+  for (const theme of THEMES) {
+    test(`a friend’s details and the map style menu have no accessibility violations in ${theme} mode`, async ({
       page,
     }) => {
       const server = await asHostOnTheLiveMap(page);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/trip/trip-1/friend/m-aman');
       await expect(page.getByRole('heading', { name: 'Aman' })).toBeVisible();
       await expect.poll(server.connected).toBe(true);
@@ -1623,10 +1663,10 @@ async function asHostWithAChat(page: Page) {
 }
 
 test.describe('trip chat', () => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+  for (const theme of THEMES) {
+    test(`has no accessibility violations in ${theme} mode`, async ({ page }) => {
       const { server } = await asHostWithAChat(page);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/trip/trip-1/chat');
       await expect(page.getByText('Stuck at the signal, 10 min')).toBeVisible();
       await expect.poll(server.connected).toBe(true);
@@ -1741,10 +1781,10 @@ async function expectAccessible(page: Page) {
 }
 
 test.describe('trip menu', () => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`has no accessibility violations in ${colorScheme} mode, nor its dialogs`, async ({ page }) => {
+  for (const theme of THEMES) {
+    test(`has no accessibility violations in ${theme} mode, nor its dialogs`, async ({ page }) => {
       const server = await asHostWithAMenu(page);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/trip/trip-1/menu');
       await expect(page.getByRole('heading', { name: 'Saturday at Phoenix' })).toBeVisible();
       await expect.poll(server.connected).toBe(true);
@@ -1760,9 +1800,9 @@ test.describe('trip menu', () => {
       await expectAccessible(page);
     });
 
-    test(`warns ten minutes before the end, accessibly, in ${colorScheme} mode`, async ({ page }) => {
+    test(`warns ten minutes before the end, accessibly, in ${theme} mode`, async ({ page }) => {
       await asHostWithAMenu(page, 8 * 60_000);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/trip/trip-1');
       await expect(page.getByRole('dialog', { name: 'Sharing ends in 8 min' })).toBeVisible();
       await expectAccessible(page);
@@ -1874,10 +1914,10 @@ async function asHostPaused(page: Page) {
 }
 
 test.describe('pause my location', () => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+  for (const theme of THEMES) {
+    test(`has no accessibility violations in ${theme} mode`, async ({ page }) => {
       const { server } = await asHostPaused(page);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/trip/trip-1/friend/m-aman');
       await expect(page.getByText(/^Paused · last seen \d+ min ago$/)).toBeVisible();
       await expect(page.getByText('Your location is paused')).toBeVisible();
@@ -1940,17 +1980,17 @@ test.describe('trip summaries', () => {
     return server;
   }
 
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`Trip complete has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+  for (const theme of THEMES) {
+    test(`Trip complete has no accessibility violations in ${theme} mode`, async ({ page }) => {
       await onTripComplete(page);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await inTheme(page, theme);
       await page.goto('/trip/trip-1/ended');
       await expect(page.getByRole('region', { name: 'Trip summary' })).toContainText('8.1 km');
       await expectAccessible(page);
     });
 
-    test(`You made it! has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    test(`You made it! has no accessibility violations in ${theme} mode`, async ({ page }) => {
+      await inTheme(page, theme);
       await arriving(page);
       await expect(page.getByRole('region', { name: 'You made it!' })).toContainText('8.1 km');
       await expectAccessible(page);
@@ -2005,10 +2045,10 @@ test.describe('privacy and data', () => {
   ];
 
   for (const [name, path, heading] of pages) {
-    for (const colorScheme of ['light', 'dark'] as const) {
-      test(`${name} has no accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+    for (const theme of THEMES) {
+      test(`${name} has no accessibility violations in ${theme} mode`, async ({ page }) => {
         await asHostWithATrip(page);
-        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+        await inTheme(page, theme);
         await page.goto(path);
         await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
         await expectAccessible(page);

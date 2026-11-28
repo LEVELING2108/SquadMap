@@ -7,9 +7,9 @@
 | Integration (backend) | Spring Boot Test, Testcontainers (Postgres, Redis), WebSocket test client | Repositories, migrations, REST with security, STOMP authorize/subscribe, Redis pub/sub across two contexts | Every endpoint and destination has an authz test |
 | Contract | springdoc OpenAPI snapshot, generated TS types | API and frontend types stay in sync | Build fails on drift |
 | Unit (frontend) | Vitest, Testing Library | Hooks (socket, geolocation), interpolation, forms, stores | 70% on `features/*` |
-| Component a11y | jest-axe | Every screen in light and dark has zero serious violations | 0 |
+| Accessibility | axe in the Playwright browser tests (`@axe-core/playwright`) | Every screen in light, dark and Atlas (the `THEMES` list and `inTheme` helper in `e2e/smoke.spec.ts`), plus 44 px targets and no sideways scroll | 0 violations |
 | E2E | Playwright (Chromium, WebKit, mobile viewports) | Signup, create trip, guest joins in a second context, locations appear, chat, extend, end | Runs on PR |
-| Visual regression | Playwright screenshots (reduced motion) vs `design/screens` baselines | 26 screens x 2 themes | Diff threshold 0.5% |
+| Visual regression | Not set up | Pixel baselines (26 screens x 3 themes) were left out for now: they would have to be made on CI's Linux runners and re-approved after every design change. Screenshots are compared by hand against `design/screens` for visual changes | n/a |
 | Load | k6 (WebSocket + REST) | 200 trips x 10 members for 15 min; spike to 400 | p95 under 3 s end to end, errors under 0.5% |
 | Security | OWASP Dependency-Check, npm audit, Trivy, ZAP baseline scan | CVEs, headers, common web flaws | No high/critical |
 | Manual | Real phones (Android Chrome, iOS Safari) | GPS accuracy, battery, background, permission flows | Before each release |
@@ -134,7 +134,7 @@ Nightly `pg_dump` to object storage, 14 day retention, weekly restore test into 
 - [ ] Mapbox tokens restricted by URL, billing alerts on.
 - [ ] Backups restore tested. Runbook reviewed. On-call plan (even if it is only you).
 - [ ] Sentry receiving events from both sides. Dashboards and alerts live.
-- [x] PWA icons 192/512/maskable and the Apple touch icon, generated from `frontend/public/favicon.svg` with `npm run icons`. `npm run check:pwa` (also in CI) checks the built app has them, the manifest and a service worker that caches only the app's own files.
+- [x] PWA icons 192/512/maskable and the Apple touch icon (the "Route S" app icon), generated with `npm run icons` from two SVG sources: `frontend/public/favicon.svg` (the rounded icon for tabs and installs) and `frontend/public/icon-full-bleed.svg` (edge-to-edge navy for home screens that crop the icon into their own shape; keep the artwork inside the central 80% circle). The manifest also offers two long-press shortcuts, Start a trip and Join with a code. `npm run check:pwa` (also in CI) checks the built app has them, the manifest and a service worker that caches only the app's own files.
 - [ ] Store listing assets if listing the PWA anywhere: screenshots from `design/screens`, short description.
 - [ ] Feature flags for risky features (push, Google sign-in) with a kill switch.
 - [ ] Push notifications checked on a real Android phone and an iPhone (installed to the Home Screen, iOS 16.4 or later), with the app closed.
