@@ -6,6 +6,44 @@ All notable changes to SquadMap are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-28
+
+A look of its own: the final app icon, a third theme called Atlas, and a tidier Settings page.
+
+### Added
+
+- Atlas, a third theme next to Light and Dark: warm paper, forest ink and vermilion routes, flat panels
+  with a fine ink border, and serif titles (Fraunces, served with the app). With the Streets map, the map
+  itself is repainted in the same paper, sage, lagoon and ochre colours; the Dark map setting still wins,
+  and Outdoors and Satellite are unchanged.
+- An Appearance screen (Settings > Theme): Match my phone, Light, Dark or Atlas, each with a small preview
+  in its own colours. The look changes at once with a short cross-fade (none with reduced motion) and is
+  remembered on this device only.
+- Atlas versions of the welcome sky and map pictures.
+- Two shortcuts when you long-press the installed app: Start a trip and Join with a code.
+
+### Changed
+
+- The app icon is now the Route S: a dotted route between a coral and a sun-yellow pin on navy, in the
+  browser tab, the install prompt, home screens and notifications. Home screens that crop icons into their
+  own shape get an edge-to-edge version.
+- Settings shows one line per setting. Theme opens the Appearance screen; Map style and Default sharing
+  time open a sheet that lists every option with a short description; distance unit and time format are
+  small toggles on the row. The page now fits on about one screen.
+- The browser tests check every screen for accessibility, 44 px tap targets and sideways scroll in Light,
+  Dark and Atlas.
+
+### Fixed
+
+- When the live map failed and the picture took its place, the map's link stayed inside the picture.
+
+### Known issues
+
+- Push notifications reach the browser (the server sends them and Chrome receives them) but haven't been
+  seen on screen yet in a local test; to be checked again once deployed.
+- The Terms and Privacy Policy haven't had a legal review.
+- The link preview image (og:image) comes with the real domain.
+
 ## [0.6.0] - 2026-11-27
 
 Ready for people: the full Terms and Privacy Policy with a contact for data questions, and a README that
@@ -335,7 +373,8 @@ Project foundations. No user-facing features yet.
 - Continuous integration: backend tests, frontend lint, type-check, unit tests and build, browser
   tests, a secret scan, and a guard that only lets `research` merge into `main`.
 
-[Unreleased]: https://github.com/LEVELING2108/SquadMap/compare/v0.6.0...research
+[Unreleased]: https://github.com/LEVELING2108/SquadMap/compare/v0.7.0...research
+[0.7.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.3.0...v0.4.0
