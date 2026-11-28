@@ -55,7 +55,7 @@ Verify: after a deploy, turn on notifications on a phone and have a friend join 
 "… joined your trip".
 
 ## Containers
-- `backend/Dockerfile`: multi-stage (Maven build on JDK 21, run on a slim JRE 21), non-root user, `HEALTHCHECK` on `/actuator/health/readiness`, `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=70`.
+- `backend/Dockerfile`: multi-stage (Maven build on JDK 25, run on a slim JRE 25), non-root user, `HEALTHCHECK` on `/actuator/health/readiness`, `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=70`.
 - `frontend/Dockerfile`: build with Node 20, serve static files from Nginx with long-cache for hashed assets and `no-cache` for `index.html`, `sw.js` and `manifest.webmanifest`, so a new version is found on the next visit. Serve `manifest.webmanifest` as `application/manifest+json`.
 - `infra/docker-compose.prod.yml`: nginx, app (2 replicas), postgres, redis, optional prometheus + grafana. Volumes for postgres and redis. Restart policy `unless-stopped`.
 
