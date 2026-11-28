@@ -1,6 +1,6 @@
 package com.squadmap.invite;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,11 +29,11 @@ class GuestSessionIT extends IntegrationTest {
     @BeforeEach
     void startATrip() {
         host = post("/api/v1/auth/signup", Map.of("name", "Priya", "email", "priya@example.com",
-                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asText();
+                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asString();
         JsonNode trip = send(HttpMethod.POST, "/api/v1/trips", host, null,
                 Map.of("name", "Saturday at Phoenix", "shareHours", 2, "chatEnabled", true)).getBody();
-        tripId = trip.get("id").asText();
-        code = trip.get("code").asText();
+        tripId = trip.get("id").asString();
+        code = trip.get("code").asString();
     }
 
     private ResponseEntity<JsonNode> send(HttpMethod method, String path, String token, String cookie, Object body) {
@@ -90,7 +90,7 @@ class GuestSessionIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = send(HttpMethod.POST, "/api/v1/join/" + code,
                 post("/api/v1/auth/signup", Map.of("name", "Aman", "email", "aman@example.com",
                         "password", "correct horse battery", "acceptedTerms", true))
-                        .getBody().get("accessToken").asText(),
+                        .getBody().get("accessToken").asString(),
                 null, Map.of("shareLocation", true));
 
         assertThat(response.getHeaders().getOrEmpty(HttpHeaders.SET_COOKIE))
@@ -102,18 +102,18 @@ class GuestSessionIT extends IntegrationTest {
         ResponseEntity<JsonNode> join = joinAsGuest();
         JsonNode joined = join.getBody();
         String cookie = guestCookie(join).getValue();
-        assertThat(cookie).isEqualTo(joined.get("accessToken").asText());
+        assertThat(cookie).isEqualTo(joined.get("accessToken").asString());
 
         ResponseEntity<JsonNode> restored = send(HttpMethod.POST, SESSION, null, cookie, null);
 
         assertThat(restored.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode body = restored.getBody();
-        assertThat(body.get("memberId").asText()).isEqualTo(joined.get("memberId").asText());
-        assertThat(body.get("displayName").asText()).isEqualTo("Aman");
+        assertThat(body.get("memberId").asString()).isEqualTo(joined.get("memberId").asString());
+        assertThat(body.get("displayName").asString()).isEqualTo("Aman");
         assertThat(body.get("sharingLocation").asBoolean()).isTrue();
-        assertThat(send(HttpMethod.GET, "/api/v1/trips/" + tripId, body.get("accessToken").asText(), null, null)
+        assertThat(send(HttpMethod.GET, "/api/v1/trips/" + tripId, body.get("accessToken").asString(), null, null)
                 .getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(guestCookie(restored).getValue()).isEqualTo(body.get("accessToken").asText());
+        assertThat(guestCookie(restored).getValue()).isEqualTo(body.get("accessToken").asString());
     }
 
     @Test
@@ -122,7 +122,7 @@ class GuestSessionIT extends IntegrationTest {
         send(HttpMethod.POST, "/api/v1/trips/" + tripId + "/extend", host, null, Map.of("minutes", 60));
 
         ResponseEntity<JsonNode> restored = send(HttpMethod.POST, SESSION, null,
-                joined.get("accessToken").asText(), null);
+                joined.get("accessToken").asString(), null);
 
         assertThat(restored.getBody().get("expiresIn").asLong() - joined.get("expiresIn").asLong())
                 .isBetween(3_590L, 3_610L);
@@ -136,25 +136,25 @@ class GuestSessionIT extends IntegrationTest {
             ResponseEntity<JsonNode> response = send(HttpMethod.POST, SESSION, null, cookie, null);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-            assertThat(response.getBody().get("code").asText()).isEqualTo("GUEST_SESSION_ENDED");
+            assertThat(response.getBody().get("code").asString()).isEqualTo("GUEST_SESSION_ENDED");
             assertThat(guestCookie(response).getMaxAge()).isEqualTo(Duration.ZERO);
         }
     }
 
     @Test
     void aGuestWhoLeftCannotBePickedBackUp() {
-        String pass = joinAsGuest().getBody().get("accessToken").asText();
+        String pass = joinAsGuest().getBody().get("accessToken").asString();
         send(HttpMethod.DELETE, "/api/v1/trips/" + tripId + "/members/me", pass, null, null);
 
         ResponseEntity<JsonNode> response = send(HttpMethod.POST, SESSION, null, pass, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("GUEST_SESSION_ENDED");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("GUEST_SESSION_ENDED");
     }
 
     @Test
     void anEndedTripCannotBePickedBackUp() {
-        String pass = joinAsGuest().getBody().get("accessToken").asText();
+        String pass = joinAsGuest().getBody().get("accessToken").asString();
         send(HttpMethod.POST, "/api/v1/trips/" + tripId + "/end", host, null, null);
 
         assertThat(send(HttpMethod.POST, SESSION, null, pass, null).getStatusCode())
@@ -163,7 +163,7 @@ class GuestSessionIT extends IntegrationTest {
 
     @Test
     void everyFailureAnswersTheSameWay() {
-        String pass = joinAsGuest().getBody().get("accessToken").asText();
+        String pass = joinAsGuest().getBody().get("accessToken").asString();
         send(HttpMethod.POST, "/api/v1/trips/" + tripId + "/end", host, null, null);
 
         JsonNode ended = send(HttpMethod.POST, SESSION, null, pass, null).getBody();
@@ -182,11 +182,11 @@ class GuestSessionIT extends IntegrationTest {
 
     @Test
     void renewingThePassAlsoRefreshesTheCookie() {
-        String pass = joinAsGuest().getBody().get("accessToken").asText();
+        String pass = joinAsGuest().getBody().get("accessToken").asString();
 
         ResponseEntity<JsonNode> renewed = send(HttpMethod.POST, "/api/v1/trips/" + tripId + "/guest-pass", pass,
                 null, null);
 
-        assertThat(guestCookie(renewed).getValue()).isEqualTo(renewed.getBody().get("accessToken").asText());
+        assertThat(guestCookie(renewed).getValue()).isEqualTo(renewed.getBody().get("accessToken").asString());
     }
 }

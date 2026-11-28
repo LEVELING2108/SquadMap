@@ -1,6 +1,6 @@
 package com.squadmap.place.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.common.error.ApiException;
 import com.squadmap.common.error.ErrorCode;
 import com.squadmap.place.config.MapboxProperties;
@@ -101,17 +101,17 @@ public class MapboxGeocoder {
         for (JsonNode feature : body.path("features")) {
             JsonNode p = feature.path("properties");
             JsonNode coordinates = p.path("coordinates");
-            String name = p.path("name").asText("");
+            String name = p.path("name").asString("");
             if (name.isBlank() || !coordinates.has("latitude") || !coordinates.has("longitude")) {
                 continue;
             }
-            String address = p.path("place_formatted").asText(p.path("full_address").asText(""));
+            String address = p.path("place_formatted").asString(p.path("full_address").asString(""));
             places.add(new Place(
-                    p.path("mapbox_id").asText(feature.path("id").asText("")),
+                    p.path("mapbox_id").asString(feature.path("id").asString("")),
                     name,
                     address.isBlank() ? null : address,
                     new GeoPoint(coordinates.get("latitude").asDouble(), coordinates.get("longitude").asDouble()),
-                    p.path("feature_type").asText("place")));
+                    p.path("feature_type").asString("place")));
         }
         return places;
     }

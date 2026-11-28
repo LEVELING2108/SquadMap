@@ -1,6 +1,6 @@
 package com.squadmap;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
@@ -30,13 +30,13 @@ public class Mailpit {
         for (JsonNode summary : list.path("messages")) {
             boolean match = false;
             for (JsonNode to : summary.path("To")) {
-                match |= address.equalsIgnoreCase(to.path("Address").asText());
+                match |= address.equalsIgnoreCase(to.path("Address").asString());
             }
             if (match) {
-                JsonNode full = api.get().uri("/api/v1/message/{id}", summary.path("ID").asText())
+                JsonNode full = api.get().uri("/api/v1/message/{id}", summary.path("ID").asString())
                         .retrieve().body(JsonNode.class);
-                found.add(new Email(full.path("Subject").asText(), full.path("From").path("Address").asText(),
-                        full.path("Text").asText(), full.path("HTML").asText()));
+                found.add(new Email(full.path("Subject").asString(), full.path("From").path("Address").asString(),
+                        full.path("Text").asString(), full.path("HTML").asString()));
             }
         }
         return found;

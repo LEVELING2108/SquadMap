@@ -1,7 +1,7 @@
 package com.squadmap.notify.push;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.squadmap.common.error.ApiException;
 import com.squadmap.common.error.ErrorCode;
 import com.squadmap.common.id.UuidV7;
@@ -150,7 +150,7 @@ public class PushService {
         message.put("actorName", alert.actorName());
         try {
             return json.writeValueAsString(message).getBytes(StandardCharsets.UTF_8);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Could not write the push message", e);
         }
     }

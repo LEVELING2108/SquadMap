@@ -1,6 +1,6 @@
 package com.squadmap.place;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.FakeMapbox;
 import com.squadmap.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,7 +39,7 @@ class PlacesIT extends IntegrationTest {
 
     private String signUpAs(String name, String email) {
         return post("/api/v1/auth/signup", Map.of("name", name, "email", email,
-                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asText();
+                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asString();
     }
 
     private ResponseEntity<JsonNode> search(String token, String query) {
@@ -82,11 +82,11 @@ class PlacesIT extends IntegrationTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode first = response.getBody().get(0);
-        assertThat(first.get("id").asText()).isEqualTo("p1");
-        assertThat(first.get("name").asText()).isEqualTo("Phoenix Marketcity");
-        assertThat(first.get("address").asText()).isEqualTo("Viman Nagar, Pune, 411014, India");
+        assertThat(first.get("id").asString()).isEqualTo("p1");
+        assertThat(first.get("name").asString()).isEqualTo("Phoenix Marketcity");
+        assertThat(first.get("address").asString()).isEqualTo("Viman Nagar, Pune, 411014, India");
         assertThat(first.get("lat").asDouble()).isEqualTo(18.5622);
-        assertThat(first.get("kind").asText()).isEqualTo("poi");
+        assertThat(first.get("kind").asString()).isEqualTo("poi");
         assertThat(first.get("distanceMeters").asLong()).isBetween(600L, 750L);
         assertThat(response.getBody()).hasSize(2);
     }
@@ -123,8 +123,8 @@ class PlacesIT extends IntegrationTest {
         ResponseEntity<JsonNode> missing = search(priya, "near=18.5,73.9");
 
         assertThat(tooShort.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(tooShort.getBody().get("code").asText()).isEqualTo("VALIDATION_FAILED");
-        assertThat(tooShort.getBody().get("errors").get(0).get("field").asText()).isEqualTo("q");
+        assertThat(tooShort.getBody().get("code").asString()).isEqualTo("VALIDATION_FAILED");
+        assertThat(tooShort.getBody().get("errors").get(0).get("field").asString()).isEqualTo("q");
         assertThat(tooLong.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(missing.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(mapbox.requests()).isEmpty();
@@ -135,16 +135,16 @@ class PlacesIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = search(priya, "q=pune&near=somewhere");
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().get("errors").get(0).get("field").asText()).isEqualTo("near");
+        assertThat(response.getBody().get("errors").get(0).get("field").asString()).isEqualTo("near");
     }
 
     @Test
     void searchNeedsAnAccount() {
         assertThat(search(null, "q=pune").getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
 
-        String code = createTrip(priya, null).getBody().get("code").asText();
+        String code = createTrip(priya, null).getBody().get("code").asString();
         String guest = post("/api/v1/join/" + code, Map.of("displayName", "Sourav", "shareLocation", false))
-                .getBody().get("accessToken").asText();
+                .getBody().get("accessToken").asString();
 
         assertThat(search(guest, "q=pune").getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(get(RECENT, guest).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
@@ -172,7 +172,7 @@ class PlacesIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = search(priya, "q=secret-hideout&near=18.56789,73.91432");
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("PLACES_UNAVAILABLE");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("PLACES_UNAVAILABLE");
         assertThat(output.getAll()).contains("Mapbox geocoding answered 500")
                 .doesNotContain(FakeMapbox.TOKEN, "secret-hideout", "18.56", "73.91");
     }
@@ -184,7 +184,7 @@ class PlacesIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = search(priya, "q=pune");
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("PLACES_UNAVAILABLE");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("PLACES_UNAVAILABLE");
     }
 
     // --- saving a destination ---
@@ -200,7 +200,7 @@ class PlacesIT extends IntegrationTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         JsonNode destination = response.getBody().get("destination");
-        assertThat(destination.get("name").asText()).isEqualTo("Phoenix Marketcity");
+        assertThat(destination.get("name").asString()).isEqualTo("Phoenix Marketcity");
         assertThat(destination.get("lat").asDouble()).isEqualTo(18.56225);
         Map<String, String> sent = mapbox.requests().get(0);
         assertThat(sent.get("permanent")).isEqualTo("true");
@@ -217,8 +217,8 @@ class PlacesIT extends IntegrationTest {
 
         ResponseEntity<JsonNode> response = createTrip(priya, searched("Opposite Phoenix Marketcity", 18.5622, 73.9167));
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("PLACE_NOT_CONFIRMED");
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(response.getBody().get("code").asString()).isEqualTo("PLACE_NOT_CONFIRMED");
     }
 
     @Test
@@ -229,7 +229,7 @@ class PlacesIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = createTrip(priya, searched("Opposite Phoenix Marketcity", 18.5622, 73.9167));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-        assertThat(response.getBody().get("destination").get("name").asText())
+        assertThat(response.getBody().get("destination").get("name").asString())
                 .isEqualTo("Opposite Phoenix Marketcity 2");
     }
 
@@ -240,8 +240,8 @@ class PlacesIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = createTrip(priya,
                 searched("Phoenix Marketcity", 18.5622, 73.9167));
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("PLACE_NOT_CONFIRMED");
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(response.getBody().get("code").asString()).isEqualTo("PLACE_NOT_CONFIRMED");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM trips", Long.class)).isZero();
     }
 
@@ -260,7 +260,7 @@ class PlacesIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = createTrip(priya, pin("Meeting spot", 18.5, 73.9));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-        assertThat(response.getBody().get("destination").get("name").asText()).isEqualTo("Meeting spot");
+        assertThat(response.getBody().get("destination").get("name").asString()).isEqualTo("Meeting spot");
         assertThat(mapbox.requests()).isEmpty();
     }
 
@@ -271,29 +271,29 @@ class PlacesIT extends IntegrationTest {
         // Up to three trips run at once, so end each one before starting the next.
         for (String name : List.of("Home", "Office", "Home", "Gym", "Cafe", "Park", "Mall")) {
             JsonNode trip = createTrip(priya, pin(name, 18.5, name.equals("Home") ? 73.9 : 73.8)).getBody();
-            post("/api/v1/trips/" + trip.get("id").asText() + "/end", priya);
+            post("/api/v1/trips/" + trip.get("id").asString() + "/end", priya);
         }
         createTrip(priya, null);
         createTrip(signUpAs("Aman", "aman@example.com"), pin("Aman's secret spot", 18.4, 73.7));
 
         JsonNode recent = get(RECENT, priya).getBody();
 
-        assertThat(recent.findValuesAsText("name")).containsExactly("Mall", "Park", "Cafe", "Gym", "Home");
-        assertThat(recent.get(0).get("kind").asText()).isEqualTo("recent");
+        assertThat(recent.findValuesAsString("name")).containsExactly("Mall", "Park", "Cafe", "Gym", "Home");
+        assertThat(recent.get(0).get("kind").asString()).isEqualTo("recent");
         assertThat(recent.get(0).get("lat").asDouble()).isEqualTo(18.5);
     }
 
     @Test
     void recentPlacesIncludeTripsYouJoined() {
         String aman = signUpAs("Aman", "aman@example.com");
-        String code = createTrip(aman, pin("Aman's place", 18.4, 73.7)).getBody().get("code").asText();
+        String code = createTrip(aman, pin("Aman's place", 18.4, 73.7)).getBody().get("code").asString();
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.setBearerAuth(priya);
         rest.exchange("/api/v1/join/" + code, HttpMethod.POST,
                 new HttpEntity<>(Map.of("shareLocation", false), headers), JsonNode.class);
 
-        assertThat(get(RECENT, priya).getBody().findValuesAsText("name")).containsExactly("Aman's place");
+        assertThat(get(RECENT, priya).getBody().findValuesAsString("name")).containsExactly("Aman's place");
     }
 
     private void post(String path, String token) {

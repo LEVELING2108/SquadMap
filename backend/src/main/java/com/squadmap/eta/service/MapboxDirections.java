@@ -1,6 +1,6 @@
 package com.squadmap.eta.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.eta.domain.Route;
 import com.squadmap.eta.domain.TravelMode;
 import com.squadmap.place.config.MapboxProperties;
@@ -69,6 +69,6 @@ public class MapboxDirections {
             return Optional.empty();
         }
         return Optional.of(new Route(first.get("distance").asDouble(), first.get("duration").asDouble(),
-                first.path("geometry").asText(null)));
+                first.path("geometry").asString(null)));
     }
 }

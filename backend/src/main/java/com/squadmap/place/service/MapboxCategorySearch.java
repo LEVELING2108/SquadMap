@@ -1,6 +1,6 @@
 package com.squadmap.place.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.place.config.MapboxProperties;
 import com.squadmap.place.domain.GeoPoint;
 import com.squadmap.place.domain.NearbyCategory;
@@ -71,12 +71,12 @@ public class MapboxCategorySearch {
         for (JsonNode feature : body.path("features")) {
             JsonNode p = feature.path("properties");
             JsonNode coordinates = p.path("coordinates");
-            String name = p.path("name").asText("");
+            String name = p.path("name").asString("");
             if (name.isBlank() || !coordinates.has("latitude") || !coordinates.has("longitude")) {
                 continue;
             }
-            String address = p.path("full_address").asText(p.path("place_formatted").asText(""));
-            places.add(new Place(p.path("mapbox_id").asText(""), name, address.isBlank() ? null : address,
+            String address = p.path("full_address").asString(p.path("place_formatted").asString(""));
+            places.add(new Place(p.path("mapbox_id").asString(""), name, address.isBlank() ? null : address,
                     new GeoPoint(coordinates.get("latitude").asDouble(), coordinates.get("longitude").asDouble()),
                     category.name()));
         }

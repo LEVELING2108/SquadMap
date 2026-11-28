@@ -1,9 +1,9 @@
 package com.squadmap.common;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.autoconfigure.actuate.observability.AutoConfigureObservability;
+import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.test.web.server.LocalManagementPort;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.http.HttpEntity;
@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * The app's own numbers reach Prometheus, and say nothing about who or where. Spring Boot leaves the
  * Prometheus endpoint off in tests unless asked, hence the annotation (and its own application context).
  */
-@AutoConfigureObservability
+@AutoConfigureMetrics
 @TestPropertySource(properties = "management.server.port=0")
 class MetricsIT extends IntegrationTest {
 
@@ -35,14 +35,14 @@ class MetricsIT extends IntegrationTest {
     void tripsLocationsAndRoutesAreCounted() throws Exception {
         double before = value(scrape(), "squadmap_location_updates_total");
         String host = post("/api/v1/auth/signup", Map.of("name", "Priya", "email", "priya@example.com",
-                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asText();
+                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asString();
         JsonNode trip = send(HttpMethod.POST, "/api/v1/trips", host, Map.of("name", "Dinner", "shareHours", 2,
                 "chatEnabled", false, "destination", Map.of("name", "Phoenix Marketcity", "lat", 18.5622,
                         "lng", 73.9167, "fromSearch", false))).getBody();
-        String guest = send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asText(), null,
-                Map.of("displayName", "Aman", "shareLocation", true)).getBody().get("accessToken").asText();
+        String guest = send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asString(), null,
+                Map.of("displayName", "Aman", "shareLocation", true)).getBody().get("accessToken").asString();
 
-        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asText() + "/locations", guest,
+        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asString() + "/locations", guest,
                 Map.of("lat", 18.58, "lng", 73.90, "acc", 8, "ts", Instant.now().toString()));
         Thread.sleep(800);
 
@@ -52,7 +52,7 @@ class MetricsIT extends IntegrationTest {
         assertThat(metrics).containsPattern("squadmap_eta_routes_total\\{[^}]*source=\"(mapbox|cache|estimate)\"");
         assertThat(metrics).contains("squadmap_live_connections");
         // Counts only: no trip, person or place in any metric.
-        assertThat(metrics).doesNotContain(trip.get("id").asText()).doesNotContain("18.58").doesNotContain("Aman");
+        assertThat(metrics).doesNotContain(trip.get("id").asString()).doesNotContain("18.58").doesNotContain("Aman");
     }
 
     @Test

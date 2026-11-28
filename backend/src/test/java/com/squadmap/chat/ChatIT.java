@@ -1,6 +1,6 @@
 package com.squadmap.chat;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import com.squadmap.chat.service.ChatService;
 import com.squadmap.location.LiveClient;
@@ -50,12 +50,12 @@ class ChatIT extends IntegrationTest {
     void startATripWithAGuest() {
         host = signUp("Priya", "priya@example.com");
         JsonNode trip = createTrip(host, true);
-        tripId = trip.get("id").asText();
-        code = trip.get("code").asText();
+        tripId = trip.get("id").asString();
+        code = trip.get("code").asString();
         JsonNode joined = send(HttpMethod.POST, "/api/v1/join/" + code, null,
                 Map.of("displayName", "Aman", "shareLocation", true)).getBody();
-        guest = joined.get("accessToken").asText();
-        guestMemberId = joined.get("memberId").asText();
+        guest = joined.get("accessToken").asString();
+        guestMemberId = joined.get("memberId").asString();
         hostMemberId = jdbc.queryForObject("SELECT id::text FROM trip_members WHERE trip_id = ?::uuid AND role = 'host'",
                 String.class, tripId);
     }
@@ -76,14 +76,14 @@ class ChatIT extends IntegrationTest {
         ResponseEntity<JsonNode> sent = message(host, "Save me a seat please", null);
 
         assertThat(sent.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-        assertThat(sent.getBody().get("text").asText()).isEqualTo("Save me a seat please");
-        assertThat(sent.getBody().get("memberId").asText()).isEqualTo(hostMemberId);
-        assertThat(sent.getBody().get("displayName").asText()).isEqualTo("Priya");
-        assertThat(sent.getBody().get("color").asText()).startsWith("#");
+        assertThat(sent.getBody().get("text").asString()).isEqualTo("Save me a seat please");
+        assertThat(sent.getBody().get("memberId").asString()).isEqualTo(hostMemberId);
+        assertThat(sent.getBody().get("displayName").asString()).isEqualTo("Priya");
+        assertThat(sent.getBody().get("color").asString()).startsWith("#");
         JsonNode live = aman.next(chatTopic(), WAIT_MS);
-        assertThat(live.get("type").asText()).isEqualTo("MESSAGE");
-        assertThat(live.get("message").get("id").asText()).isEqualTo(sent.getBody().get("id").asText());
-        assertThat(live.get("message").get("text").asText()).isEqualTo("Save me a seat please");
+        assertThat(live.get("type").asString()).isEqualTo("MESSAGE");
+        assertThat(live.get("message").get("id").asString()).isEqualTo(sent.getBody().get("id").asString());
+        assertThat(live.get("message").get("text").asString()).isEqualTo("Save me a seat please");
     }
 
     @Test
@@ -94,9 +94,9 @@ class ChatIT extends IntegrationTest {
 
         JsonNode first = messages(host, "?limit=2");
         assertThat(texts(first)).containsExactly("Message 5", "Message 4");
-        JsonNode second = messages(host, "?limit=2&before=" + first.get("nextBefore").asText());
+        JsonNode second = messages(host, "?limit=2&before=" + first.get("nextBefore").asString());
         assertThat(texts(second)).containsExactly("Message 3", "Message 2");
-        JsonNode last = messages(host, "?limit=2&before=" + second.get("nextBefore").asText());
+        JsonNode last = messages(host, "?limit=2&before=" + second.get("nextBefore").asString());
         assertThat(texts(last)).containsExactly("Message 1");
         assertThat(last.get("nextBefore").isNull()).isTrue();
     }
@@ -108,8 +108,8 @@ class ChatIT extends IntegrationTest {
         JsonNode page = messages(guest, "");
 
         assertThat(texts(page)).containsExactly("Stuck at the signal, 10 min");
-        assertThat(page.get("items").get(0).get("displayName").asText()).isEqualTo("Aman");
-        assertThat(page.get("memberId").asText()).isEqualTo(guestMemberId);
+        assertThat(page.get("items").get(0).get("displayName").asString()).isEqualTo("Aman");
+        assertThat(page.get("memberId").asString()).isEqualTo(guestMemberId);
     }
 
     @Test
@@ -119,8 +119,8 @@ class ChatIT extends IntegrationTest {
         ResponseEntity<JsonNode> first = message(guest, "I'm here", clientId);
         ResponseEntity<JsonNode> retry = message(guest, "I'm here", clientId);
 
-        assertThat(retry.getBody().get("id").asText()).isEqualTo(first.getBody().get("id").asText());
-        assertThat(retry.getBody().get("clientId").asText()).isEqualTo(clientId.toString());
+        assertThat(retry.getBody().get("id").asString()).isEqualTo(first.getBody().get("id").asString());
+        assertThat(retry.getBody().get("clientId").asString()).isEqualTo(clientId.toString());
         assertThat(messages(host, "").get("items")).hasSize(1);
     }
 
@@ -128,13 +128,13 @@ class ChatIT extends IntegrationTest {
     void messagesAreTrimmedPlainText() {
         ResponseEntity<JsonNode> sent = message(guest, "  <b>Running late</b>\n  ", null);
 
-        assertThat(sent.getBody().get("text").asText()).isEqualTo("<b>Running late</b>");
+        assertThat(sent.getBody().get("text").asString()).isEqualTo("<b>Running late</b>");
     }
 
     @Test
     void emptyAndOverlongMessagesAreRefused() {
         assertThat(message(guest, "   ", null).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(message(guest, "\n\t", null).getBody().get("code").asText()).isEqualTo("VALIDATION_FAILED");
+        assertThat(message(guest, "\n\t", null).getBody().get("code").asString()).isEqualTo("VALIDATION_FAILED");
         assertThat(message(guest, "a".repeat(281), null).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(message(guest, "a".repeat(280), null).getStatusCode()).isEqualTo(HttpStatus.CREATED);
     }
@@ -148,7 +148,7 @@ class ChatIT extends IntegrationTest {
         ResponseEntity<JsonNode> tooMany = message(guest, "One more", null);
 
         assertThat(tooMany.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
-        assertThat(tooMany.getBody().get("code").asText()).isEqualTo("RATE_LIMITED");
+        assertThat(tooMany.getBody().get("code").asString()).isEqualTo("RATE_LIMITED");
         // The limit is per person: the host can still write.
         assertThat(message(host, "Slow down", null).getStatusCode()).isEqualTo(HttpStatus.CREATED);
     }
@@ -165,7 +165,7 @@ class ChatIT extends IntegrationTest {
         assertThat(messages(host, "").get("unread").asLong()).isZero();
         assertThat(messages(guest, "").get("unread").asLong()).isEqualTo(1);
 
-        String newest = message(host, "See you at the door", null).getBody().get("id").asText();
+        String newest = message(host, "See you at the door", null).getBody().get("id").asString();
         assertThat(messages(guest, "").get("unread").asLong()).isEqualTo(2);
         assertThat(markRead(guest, newest).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(messages(guest, "").get("unread").asLong()).isZero();
@@ -173,8 +173,8 @@ class ChatIT extends IntegrationTest {
 
     @Test
     void readingOnlyMovesForward() {
-        String older = message(host, "One", null).getBody().get("id").asText();
-        String newer = message(host, "Two", null).getBody().get("id").asText();
+        String older = message(host, "One", null).getBody().get("id").asString();
+        String newer = message(host, "Two", null).getBody().get("id").asString();
 
         markRead(guest, newer);
         markRead(guest, older);
@@ -186,7 +186,7 @@ class ChatIT extends IntegrationTest {
     void aMessageFromAnotherTripCannotMarkThisOneRead() {
         String otherHost = signUp("Rohan", "rohan@example.com");
         JsonNode otherTrip = createTrip(otherHost, true);
-        send(HttpMethod.POST, "/api/v1/trips/" + otherTrip.get("id").asText() + "/messages", otherHost,
+        send(HttpMethod.POST, "/api/v1/trips/" + otherTrip.get("id").asString() + "/messages", otherHost,
                 Map.of("text", "Elsewhere"));
         String elsewhere = jdbc.queryForObject("SELECT id::text FROM chat_messages WHERE body = 'Elsewhere'",
                 String.class);
@@ -209,8 +209,8 @@ class ChatIT extends IntegrationTest {
         aman.send(typingDestination(), Map.of());
 
         JsonNode typing = priya.next(chatTopic(), WAIT_MS);
-        assertThat(typing.get("type").asText()).isEqualTo("TYPING");
-        assertThat(typing.get("memberId").asText()).isEqualTo(guestMemberId);
+        assertThat(typing.get("type").asString()).isEqualTo("TYPING");
+        assertThat(typing.get("memberId").asString()).isEqualTo(guestMemberId);
         assertThat(typing.has("message")).isFalse();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM chat_messages", Long.class)).isZero();
     }
@@ -240,9 +240,9 @@ class ChatIT extends IntegrationTest {
         priya.subscribe("/user/queue/errors");
         Thread.sleep(200);
 
-        priya.send("/app/trip." + quiet.get("id").asText() + ".typing", Map.of());
+        priya.send("/app/trip." + quiet.get("id").asString() + ".typing", Map.of());
 
-        assertThat(priya.next("/user/queue/errors", WAIT_MS).get("code").asText()).isEqualTo("CHAT_OFF");
+        assertThat(priya.next("/user/queue/errors", WAIT_MS).get("code").asString()).isEqualTo("CHAT_OFF");
     }
 
     // --- who may do what ---
@@ -251,7 +251,7 @@ class ChatIT extends IntegrationTest {
     void someoneOffTheTripCannotReadWriteOrListen() throws Exception {
         String stranger = signUp("Rohan", "rohan@example.com");
 
-        assertThat(messages(stranger, "", HttpStatus.NOT_FOUND).get("code").asText()).isEqualTo("TRIP_NOT_FOUND");
+        assertThat(messages(stranger, "", HttpStatus.NOT_FOUND).get("code").asString()).isEqualTo("TRIP_NOT_FOUND");
         assertThat(message(stranger, "Hi", null).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         LiveClient rohan = live(stranger);
         rohan.subscribe(chatTopic());
@@ -260,16 +260,16 @@ class ChatIT extends IntegrationTest {
 
     @Test
     void whenTheHostTurnedChatOffThereIsNoChat() {
-        String quiet = createTrip(host, false).get("id").asText();
+        String quiet = createTrip(host, false).get("id").asString();
 
         ResponseEntity<JsonNode> read = get("/api/v1/trips/" + quiet + "/messages", host);
         ResponseEntity<JsonNode> write = send(HttpMethod.POST, "/api/v1/trips/" + quiet + "/messages", host,
                 Map.of("text", "Hello"));
 
         assertThat(read.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(read.getBody().get("code").asText()).isEqualTo("CHAT_OFF");
+        assertThat(read.getBody().get("code").asString()).isEqualTo("CHAT_OFF");
         assertThat(write.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(write.getBody().get("code").asText()).isEqualTo("CHAT_OFF");
+        assertThat(write.getBody().get("code").asString()).isEqualTo("CHAT_OFF");
     }
 
     @Test
@@ -280,7 +280,7 @@ class ChatIT extends IntegrationTest {
         ResponseEntity<JsonNode> late = message(guest, "Bye", null);
 
         assertThat(late.getStatusCode()).isEqualTo(HttpStatus.GONE);
-        assertThat(late.getBody().get("code").asText()).isEqualTo("TRIP_EXPIRED");
+        assertThat(late.getBody().get("code").asString()).isEqualTo("TRIP_EXPIRED");
         assertThat(texts(messages(host, ""))).containsExactly("Reached");
     }
 
@@ -291,7 +291,7 @@ class ChatIT extends IntegrationTest {
         send(HttpMethod.DELETE, "/api/v1/trips/" + tripId + "/members/me", guest, null);
 
         JsonNode left = messages(host, "").get("items").get(0);
-        assertThat(left.get("displayName").asText()).isEqualTo("Aman");
+        assertThat(left.get("displayName").asString()).isEqualTo("Aman");
         assertThat(get("/api/v1/trips/" + tripId + "/messages", guest).getStatusCode())
                 .isIn(HttpStatus.NOT_FOUND, HttpStatus.UNAUTHORIZED);
     }
@@ -311,7 +311,7 @@ class ChatIT extends IntegrationTest {
     @Test
     void chatIsDeletedSevenDaysAfterTheTripEnds() {
         message(guest, "Old news", null);
-        String other = createTrip(host, true).get("id").asText();
+        String other = createTrip(host, true).get("id").asString();
         send(HttpMethod.POST, "/api/v1/trips/" + other + "/messages", host, Map.of("text", "Still fresh"));
         // This trip ended 8 days ago; the other is still running.
         Instant eightDaysAgo = Instant.now().minus(8, ChronoUnit.DAYS);
@@ -375,13 +375,13 @@ class ChatIT extends IntegrationTest {
 
     private static List<String> texts(JsonNode page) {
         List<String> texts = new ArrayList<>();
-        page.get("items").forEach(item -> texts.add(item.get("text").asText()));
+        page.get("items").forEach(item -> texts.add(item.get("text").asString()));
         return texts;
     }
 
     private String signUp(String name, String email) {
         return post("/api/v1/auth/signup", Map.of("name", name, "email", email,
-                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asText();
+                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asString();
     }
 
     private ResponseEntity<JsonNode> send(HttpMethod method, String path, String token, Object body) {

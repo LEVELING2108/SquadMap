@@ -1,6 +1,6 @@
 package com.squadmap.trip;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,7 +33,7 @@ class TripHistoryIT extends IntegrationTest {
 
     private String signUpAs(String name, String email) {
         return post("/api/v1/auth/signup", Map.of("name", name, "email", email,
-                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asText();
+                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asString();
     }
 
     private ResponseEntity<JsonNode> send(HttpMethod method, String path, String token, Object body) {
@@ -57,22 +57,22 @@ class TripHistoryIT extends IntegrationTest {
     }
 
     private void end(String token, JsonNode trip) {
-        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asText() + "/end", token, null);
+        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asString() + "/end", token, null);
     }
 
     private void joinAs(String token, JsonNode trip) {
-        send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asText(), token, Map.of("shareLocation", false));
+        send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asString(), token, Map.of("shareLocation", false));
     }
 
     private String joinAsGuest(String name, JsonNode trip) {
-        return send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asText(), null,
-                Map.of("displayName", name, "shareLocation", false)).getBody().get("accessToken").asText();
+        return send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asString(), null,
+                Map.of("displayName", name, "shareLocation", false)).getBody().get("accessToken").asString();
     }
 
     /** The trips' own names, in order (not the names of their destinations). */
     private static List<String> names(JsonNode items) {
         List<String> names = new ArrayList<>();
-        items.forEach(item -> names.add(item.get("name").asText()));
+        items.forEach(item -> names.add(item.get("name").asString()));
         return names;
     }
 
@@ -82,7 +82,7 @@ class TripHistoryIT extends IntegrationTest {
         end(priya, ended);
         JsonNode ranOut = createTrip(priya, "Ran out", false);
         jdbc.update("UPDATE trips SET starts_at = now() - interval '3 hours', expires_at = now() - interval '1 hour' "
-                + "WHERE id = ?::uuid", ranOut.get("id").asText());
+                + "WHERE id = ?::uuid", ranOut.get("id").asString());
         createTrip(priya, "Running", false);
         createTrip(aman, "Aman's own trip", false);
 
@@ -91,13 +91,13 @@ class TripHistoryIT extends IntegrationTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode items = response.getBody().get("items");
         assertThat(names(items)).containsExactly("Running", "Ran out", "Ended by me");
-        assertThat(items).extracting(item -> item.get("status").asText()).containsExactly("active", "expired", "ended");
+        assertThat(items).extracting(item -> item.get("status").asString()).containsExactly("active", "expired", "ended");
         assertThat(items.get(0).get("endedAt").isNull()).isTrue();
-        assertThat(items.get(1).get("endedAt").asText()).isNotEmpty();
-        assertThat(items.get(2).get("endedAt").asText()).isNotEmpty();
-        assertThat(items.get(2).get("destination").get("name").asText()).isEqualTo("Phoenix Marketcity");
+        assertThat(items.get(1).get("endedAt").asString()).isNotEmpty();
+        assertThat(items.get(2).get("endedAt").asString()).isNotEmpty();
+        assertThat(items.get(2).get("destination").get("name").asString()).isEqualTo("Phoenix Marketcity");
         assertThat(items.get(0).get("destination").isNull()).isTrue();
-        assertThat(items.get(0).get("role").asText()).isEqualTo("host");
+        assertThat(items.get(0).get("role").asString()).isEqualTo("host");
         assertThat(response.getBody().get("nextBefore").isNull()).isTrue();
     }
 
@@ -106,7 +106,7 @@ class TripHistoryIT extends IntegrationTest {
         JsonNode trip = createTrip(priya, "Saturday out", true);
         joinAs(aman, trip);
         joinAsGuest("Sourav", trip);
-        send(HttpMethod.DELETE, "/api/v1/trips/" + trip.get("id").asText() + "/members/me", aman, null);
+        send(HttpMethod.DELETE, "/api/v1/trips/" + trip.get("id").asString() + "/members/me", aman, null);
         createTrip(priya, "Solo", false);
 
         JsonNode items = get(HISTORY, priya).getBody().get("items");
@@ -116,21 +116,21 @@ class TripHistoryIT extends IntegrationTest {
         assertThat(solo.get("friends")).isEmpty();
         JsonNode saturday = items.get(1);
         assertThat(saturday.get("friendCount").asInt()).isEqualTo(2);
-        assertThat(saturday.get("friends").get(0).asText()).isEqualTo("Aman");
-        assertThat(saturday.get("friends").get(1).asText()).isEqualTo("Sourav");
+        assertThat(saturday.get("friends").get(0).asString()).isEqualTo("Aman");
+        assertThat(saturday.get("friends").get(1).asString()).isEqualTo("Sourav");
     }
 
     @Test
     void historyIncludesTripsIJoinedAndLeftAsAMember() {
         JsonNode trip = createTrip(priya, "Priya's trip", false);
         joinAs(aman, trip);
-        send(HttpMethod.DELETE, "/api/v1/trips/" + trip.get("id").asText() + "/members/me", aman, null);
+        send(HttpMethod.DELETE, "/api/v1/trips/" + trip.get("id").asString() + "/members/me", aman, null);
 
         JsonNode item = get(HISTORY, aman).getBody().get("items").get(0);
 
-        assertThat(item.get("name").asText()).isEqualTo("Priya's trip");
-        assertThat(item.get("role").asText()).isEqualTo("member");
-        assertThat(item.get("friends").get(0).asText()).isEqualTo("Priya");
+        assertThat(item.get("name").asString()).isEqualTo("Priya's trip");
+        assertThat(item.get("role").asString()).isEqualTo("member");
+        assertThat(item.get("friends").get(0).asString()).isEqualTo("Priya");
         // The invite code is not part of history: a past member has no use for it.
         assertThat(item.has("code")).isFalse();
     }
@@ -142,8 +142,8 @@ class TripHistoryIT extends IntegrationTest {
         }
 
         JsonNode first = get(HISTORY + "?limit=2", priya).getBody();
-        JsonNode second = get(HISTORY + "?limit=2&before=" + first.get("nextBefore").asText(), priya).getBody();
-        JsonNode third = get(HISTORY + "?limit=2&before=" + second.get("nextBefore").asText(), priya).getBody();
+        JsonNode second = get(HISTORY + "?limit=2&before=" + first.get("nextBefore").asString(), priya).getBody();
+        JsonNode third = get(HISTORY + "?limit=2&before=" + second.get("nextBefore").asString(), priya).getBody();
 
         assertThat(names(first.get("items"))).containsExactly("Trip 5", "Trip 4");
         assertThat(names(second.get("items"))).containsExactly("Trip 3", "Trip 2");

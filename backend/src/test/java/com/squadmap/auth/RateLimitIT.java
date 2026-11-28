@@ -1,6 +1,6 @@
 package com.squadmap.auth;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,7 +34,7 @@ class RateLimitIT extends IntegrationTest {
 
     private static void assertLimited(ResponseEntity<JsonNode> response) {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("RATE_LIMITED");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("RATE_LIMITED");
         long retryAfter = Long.parseLong(response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER));
         assertThat(retryAfter).isPositive();
         assertThat(response.getBody().get("retryAfter").asLong()).isEqualTo(retryAfter);

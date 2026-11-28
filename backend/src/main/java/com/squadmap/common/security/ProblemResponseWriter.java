@@ -1,6 +1,6 @@
 package com.squadmap.common.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.squadmap.common.error.ErrorCode;
 import com.squadmap.common.error.Problems;
 import jakarta.servlet.http.HttpServletResponse;

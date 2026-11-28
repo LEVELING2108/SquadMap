@@ -1,6 +1,6 @@
 package com.squadmap.notify;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import com.squadmap.notify.alert.AlertService;
 import com.squadmap.trip.service.TripLifecycleService;
@@ -44,7 +44,7 @@ class AlertsIT extends IntegrationTest {
 
     private String signUpAs(String name, String email) {
         return post("/api/v1/auth/signup", Map.of("name", name, "email", email,
-                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asText();
+                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asString();
     }
 
     private ResponseEntity<JsonNode> send(HttpMethod method, String path, String token, Object body) {
@@ -65,12 +65,12 @@ class AlertsIT extends IntegrationTest {
     }
 
     private void join(String token, JsonNode trip) {
-        send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asText(), token, Map.of("shareLocation", false));
+        send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asString(), token, Map.of("shareLocation", false));
     }
 
     private String joinAsGuest(String name, JsonNode trip) {
-        return send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asText(), null,
-                Map.of("displayName", name, "shareLocation", false)).getBody().get("accessToken").asText();
+        return send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asString(), null,
+                Map.of("displayName", name, "shareLocation", false)).getBody().get("accessToken").asString();
     }
 
     private JsonNode alertsOf(String token) {
@@ -79,14 +79,14 @@ class AlertsIT extends IntegrationTest {
 
     private static List<String> kinds(JsonNode page) {
         List<String> kinds = new ArrayList<>();
-        page.get("items").forEach(item -> kinds.add(item.get("kind").asText()));
+        page.get("items").forEach(item -> kinds.add(item.get("kind").asString()));
         return kinds;
     }
 
     /** Sets a trip to end in the given number of minutes from now (negative: already past). */
     private void endsIn(JsonNode trip, int minutes) {
         jdbc.update("UPDATE trips SET starts_at = now() - interval '3 hours', expires_at = now() + make_interval(mins => ?) "
-                + "WHERE id = ?::uuid", minutes, trip.get("id").asText());
+                + "WHERE id = ?::uuid", minutes, trip.get("id").asString());
     }
 
     // --- who hears what ---
@@ -101,10 +101,10 @@ class AlertsIT extends IntegrationTest {
 
         assertThat(kinds(page)).containsExactly("member_joined", "member_joined");
         JsonNode newest = page.get("items").get(0);
-        assertThat(newest.get("actorName").asText()).isEqualTo("Sourav");
-        assertThat(newest.get("actorColor").asText()).startsWith("#");
-        assertThat(newest.get("tripName").asText()).isEqualTo("Saturday out");
-        assertThat(newest.get("tripId").asText()).isEqualTo(trip.get("id").asText());
+        assertThat(newest.get("actorName").asString()).isEqualTo("Sourav");
+        assertThat(newest.get("actorColor").asString()).startsWith("#");
+        assertThat(newest.get("tripName").asString()).isEqualTo("Saturday out");
+        assertThat(newest.get("tripId").asString()).isEqualTo(trip.get("id").asString());
         assertThat(newest.get("read").asBoolean()).isFalse();
         assertThat(newest.get("tripLive").asBoolean()).isTrue();
         assertThat(page.get("unread").asLong()).isEqualTo(2);
@@ -125,12 +125,12 @@ class AlertsIT extends IntegrationTest {
     void theHostHearsWhoLeft() {
         JsonNode trip = createTrip(priya, "Saturday out");
         join(aman, trip);
-        send(HttpMethod.DELETE, "/api/v1/trips/" + trip.get("id").asText() + "/members/me", aman, null);
+        send(HttpMethod.DELETE, "/api/v1/trips/" + trip.get("id").asString() + "/members/me", aman, null);
 
         JsonNode newest = alertsOf(priya).get("items").get(0);
 
-        assertThat(newest.get("kind").asText()).isEqualTo("member_left");
-        assertThat(newest.get("actorName").asText()).isEqualTo("Aman");
+        assertThat(newest.get("kind").asString()).isEqualTo("member_left");
+        assertThat(newest.get("actorName").asString()).isEqualTo("Aman");
     }
 
     @Test
@@ -139,7 +139,7 @@ class AlertsIT extends IntegrationTest {
         join(aman, trip);
         join(rohan, trip);
         String guest = joinAsGuest("Sourav", trip);
-        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asText() + "/end", priya, null);
+        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asString() + "/end", priya, null);
 
         assertThat(kinds(alertsOf(aman))).containsExactly("trip_ended");
         assertThat(kinds(alertsOf(rohan))).containsExactly("trip_ended");
@@ -166,8 +166,8 @@ class AlertsIT extends IntegrationTest {
     void someoneWhoLeftIsNotToldTheTripEnded() {
         JsonNode trip = createTrip(priya, "Saturday out");
         join(aman, trip);
-        send(HttpMethod.DELETE, "/api/v1/trips/" + trip.get("id").asText() + "/members/me", aman, null);
-        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asText() + "/end", priya, null);
+        send(HttpMethod.DELETE, "/api/v1/trips/" + trip.get("id").asString() + "/members/me", aman, null);
+        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asString() + "/end", priya, null);
 
         assertThat(alertsOf(aman).get("items")).isEmpty();
     }
@@ -189,7 +189,7 @@ class AlertsIT extends IntegrationTest {
         assertThat(alertsOf(aman).get("items")).isEmpty();
 
         // Extended by 30 minutes: when the new end comes near, a new warning.
-        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asText() + "/extend", priya, Map.of("minutes", 30));
+        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asString() + "/extend", priya, Map.of("minutes", 30));
         assertThat(lifecycle.warnEndingSoon()).isZero();
         endsIn(trip, 5);
         assertThat(lifecycle.warnEndingSoon()).isEqualTo(1);
@@ -199,7 +199,7 @@ class AlertsIT extends IntegrationTest {
     void anEndedTripIsNotWarnedAbout() {
         JsonNode trip = createTrip(priya, "Saturday out");
         endsIn(trip, 5);
-        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asText() + "/end", priya, null);
+        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asString() + "/end", priya, null);
 
         assertThat(lifecycle.warnEndingSoon()).isZero();
     }
@@ -211,7 +211,7 @@ class AlertsIT extends IntegrationTest {
         JsonNode trip = createTrip(priya, "Saturday out");
         join(aman, trip);
         join(rohan, trip);
-        String newest = alertsOf(priya).get("items").get(0).get("id").asText();
+        String newest = alertsOf(priya).get("items").get(0).get("id").asString();
 
         assertThat(send(HttpMethod.POST, ALERTS + "/" + newest + "/read", priya, null).getStatusCode())
                 .isEqualTo(HttpStatus.NO_CONTENT);
@@ -226,7 +226,7 @@ class AlertsIT extends IntegrationTest {
     void nobodyCanReadOrMarkSomeoneElsesAlerts() {
         JsonNode trip = createTrip(priya, "Saturday out");
         join(aman, trip);
-        String priyasAlert = alertsOf(priya).get("items").get(0).get("id").asText();
+        String priyasAlert = alertsOf(priya).get("items").get(0).get("id").asString();
 
         assertThat(send(HttpMethod.POST, ALERTS + "/" + priyasAlert + "/read", aman, null).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
@@ -242,10 +242,10 @@ class AlertsIT extends IntegrationTest {
         joinAsGuest("Sourav", trip);
 
         JsonNode first = get(ALERTS + "?limit=2", priya).getBody();
-        JsonNode second = get(ALERTS + "?limit=2&before=" + first.get("nextBefore").asText(), priya).getBody();
+        JsonNode second = get(ALERTS + "?limit=2&before=" + first.get("nextBefore").asString(), priya).getBody();
 
-        assertThat(first.get("items").findValuesAsText("actorName")).containsExactly("Sourav", "Rohan");
-        assertThat(second.get("items").findValuesAsText("actorName")).containsExactly("Aman");
+        assertThat(first.get("items").findValuesAsString("actorName")).containsExactly("Sourav", "Rohan");
+        assertThat(second.get("items").findValuesAsString("actorName")).containsExactly("Aman");
         assertThat(second.get("nextBefore").isNull()).isTrue();
     }
 
@@ -257,6 +257,6 @@ class AlertsIT extends IntegrationTest {
         jdbc.update("UPDATE alerts SET created_at = now() - interval '31 days' WHERE actor_name = 'Aman'");
 
         assertThat(alertService.purgeOld()).isEqualTo(1);
-        assertThat(alertsOf(priya).get("items").findValuesAsText("actorName")).containsExactly("Rohan");
+        assertThat(alertsOf(priya).get("items").findValuesAsString("actorName")).containsExactly("Rohan");
     }
 }
