@@ -6,6 +6,18 @@ All notable changes to SquadMap are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The backend builds and runs on Java 25 (the current long-term support release) instead of Java 21,
+  locally and in CI. Springdoc 2.10.1, Sentry 8.66.0, Bucket4j 8.23.0 and the PostgreSQL driver 42.7.15
+  are updated with it. The tests load Mockito as a Java agent instead of letting it attach itself, which
+  Java warns about and a future release will refuse.
+
+### Known issues
+
+- Netty, used by the Redis client, warns once at start-up on Java 25 that it calls a memory method Java
+  plans to remove. It still works; the Netty release that stops this comes with Spring Boot 4.
+
 ## [0.7.0] - 2026-11-28
 
 A look of its own: the final app icon, a third theme called Atlas, and a tidier Settings page.
