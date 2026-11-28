@@ -30,10 +30,10 @@ app running locally with made-up people and locations. Waits are cut and the dri
 
 To record it again after a design change, with the app running: `node scripts/record-demo.mjs` in `frontend`.
 
-> Status: version 0.6.0, not deployed yet. Accounts, trips, invites, the live map with ETAs, trip chat, the
-> trip menu, the installable app (PWA), trip summaries, privacy controls and the Terms and Privacy Policy
-> work locally; see [Run it locally](#run-it-locally) to try it. Push notifications are sent and received
-> but still to be checked on a device.
+> Status: version 0.7.0, not deployed yet. Accounts, trips, invites, the live map with ETAs, trip chat, the
+> trip menu, the installable app (PWA), the Light, Dark and Atlas themes, trip summaries, privacy controls
+> and the Terms and Privacy Policy work locally; see [Run it locally](#run-it-locally) to try it. Push
+> notifications are sent and received but still to be checked on a device.
 
 ## Stack
 
@@ -42,7 +42,7 @@ To record it again after a design change, with the app running: `node scripts/re
 | Backend | Java 21, Spring Boot 3.5, Spring Security (JWT), STOMP over WebSocket |
 | Data | PostgreSQL 16, Redis 7, Flyway migrations |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS, Mapbox GL JS |
-| Platform | Installable PWA, light and dark themes |
+| Platform | Installable PWA, Light, Dark and Atlas themes |
 | Tooling | Docker, GitHub Actions, JUnit 5, Testcontainers, Vitest, Playwright |
 
 ## Run it locally
