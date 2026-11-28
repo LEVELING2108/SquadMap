@@ -26,6 +26,8 @@ spring:
     deserialization:
       # A request with a field the API does not know is rejected, not silently accepted.
       fail-on-unknown-properties: true
+      # A true/false field left out of a request means false, as it always has (Jackson 3 would refuse it).
+      fail-on-null-for-primitives: false
 
 server:
   # The client address comes from X-Forwarded-For only when the request arrives from a trusted proxy on

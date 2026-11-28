@@ -1,7 +1,7 @@
 package com.squadmap.location.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.squadmap.location.domain.Position;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
@@ -35,7 +35,7 @@ public class PositionStore {
     public void put(UUID tripId, UUID memberId, Position position) {
         try {
             redis.opsForValue().set(key(tripId, memberId), json.writeValueAsString(position), TTL);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Position could not be written", e);
         }
     }
@@ -83,7 +83,7 @@ public class PositionStore {
         }
         try {
             return json.readValue(value, Position.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             // A value this code didn't write (say, from an older version): treat it as no spot.
             return null;
         }

@@ -1,6 +1,6 @@
 package com.squadmap.user;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import com.squadmap.common.geo.GeoMath;
 import com.squadmap.trip.service.HistoryForgetting;
@@ -47,8 +47,8 @@ class PrivacySwitchesIT extends IntegrationTest {
                 "shareHours", 2, "chatEnabled", true,
                 "destination", Map.of("name", "Phoenix Marketcity", "lat", DEST_LAT, "lng", DEST_LNG,
                         "fromSearch", false))).getBody();
-        tripId = trip.get("id").asText();
-        code = trip.get("code").asText();
+        tripId = trip.get("id").asString();
+        code = trip.get("code").asString();
         send(HttpMethod.POST, "/api/v1/join/" + code, aman, Map.of("shareLocation", true));
     }
 
@@ -129,7 +129,7 @@ class PrivacySwitchesIT extends IntegrationTest {
         assertThat(get("/api/v1/trips/" + tripId + "/summary", aman).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         // Priya keeps hers, with Aman's name as it was.
         JsonNode card = get("/api/v1/me/trips", priya).getBody().get("items").get(0);
-        assertThat(card.get("friends").get(0).asText()).isEqualTo("Aman");
+        assertThat(card.get("friends").get(0).asString()).isEqualTo("Aman");
     }
 
     @Test
@@ -146,7 +146,7 @@ class PrivacySwitchesIT extends IntegrationTest {
         send(HttpMethod.POST, "/api/v1/trips/" + tripId + "/end", priya, Map.of());
         JsonNode running = send(HttpMethod.POST, "/api/v1/trips", priya,
                 Map.of("name", "Still going", "shareHours", 2, "chatEnabled", false)).getBody();
-        send(HttpMethod.POST, "/api/v1/join/" + running.get("code").asText(), aman, Map.of("shareLocation", false));
+        send(HttpMethod.POST, "/api/v1/join/" + running.get("code").asString(), aman, Map.of("shareLocation", false));
 
         ResponseEntity<JsonNode> response = send(HttpMethod.POST, "/api/v1/me/trips/forget", aman, null);
 
@@ -154,14 +154,14 @@ class PrivacySwitchesIT extends IntegrationTest {
         assertThat(response.getBody().get("removed").asInt()).isEqualTo(1);
         JsonNode items = get("/api/v1/me/trips", aman).getBody().get("items");
         assertThat(items).hasSize(1);
-        assertThat(items.get(0).get("name").asText()).isEqualTo("Still going");
+        assertThat(items.get(0).get("name").asString()).isEqualTo("Still going");
         assertThat(get("/api/v1/me/stats", aman).getBody().get("trips").asInt()).isEqualTo(1);
     }
 
     @Test
     void removingPastTripsIsForAccounts() {
         String guest = send(HttpMethod.POST, "/api/v1/join/" + code, null,
-                Map.of("displayName", "Rohan", "shareLocation", false)).getBody().get("accessToken").asText();
+                Map.of("displayName", "Rohan", "shareLocation", false)).getBody().get("accessToken").asString();
 
         assertThat(send(HttpMethod.POST, "/api/v1/me/trips/forget", guest, null).getStatusCode())
                 .isEqualTo(HttpStatus.FORBIDDEN);
@@ -204,7 +204,7 @@ class PrivacySwitchesIT extends IntegrationTest {
 
     private String signUp(String name, String email) {
         return post("/api/v1/auth/signup", Map.of("name", name, "email", email,
-                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asText();
+                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asString();
     }
 
     private ResponseEntity<JsonNode> send(HttpMethod method, String path, String token, Object body) {

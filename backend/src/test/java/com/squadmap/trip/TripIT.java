@@ -1,6 +1,6 @@
 package com.squadmap.trip;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,7 +36,7 @@ class TripIT extends IntegrationTest {
 
     private String signUpAs(String name, String email) {
         return post("/api/v1/auth/signup", Map.of("name", name, "email", email,
-                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asText();
+                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asString();
     }
 
     private ResponseEntity<JsonNode> create(String token, Map<String, ?> body) {
@@ -64,18 +64,18 @@ class TripIT extends IntegrationTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         JsonNode trip = response.getBody();
-        assertThat(trip.get("name").asText()).isEqualTo("Saturday at Phoenix");
-        assertThat(trip.get("code").asText()).matches("[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}");
-        assertThat(trip.get("inviteUrl").asText()).isEqualTo("http://localhost:5480/join/" + trip.get("code").asText());
-        assertThat(trip.get("destination").get("name").asText()).isEqualTo("Phoenix Marketcity, Viman Nagar");
+        assertThat(trip.get("name").asString()).isEqualTo("Saturday at Phoenix");
+        assertThat(trip.get("code").asString()).matches("[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}");
+        assertThat(trip.get("inviteUrl").asString()).isEqualTo("http://localhost:5480/join/" + trip.get("code").asString());
+        assertThat(trip.get("destination").get("name").asString()).isEqualTo("Phoenix Marketcity, Viman Nagar");
         assertThat(trip.get("destination").get("lat").asDouble()).isEqualTo(18.5622);
         assertThat(trip.get("chatEnabled").asBoolean()).isTrue();
-        assertThat(trip.get("status").asText()).isEqualTo("active");
-        assertThat(trip.get("role").asText()).isEqualTo("host");
+        assertThat(trip.get("status").asString()).isEqualTo("active");
+        assertThat(trip.get("role").asString()).isEqualTo("host");
         assertThat(trip.get("memberCount").asLong()).isEqualTo(1);
 
-        Instant startsAt = Instant.parse(trip.get("startsAt").asText());
-        Instant expiresAt = Instant.parse(trip.get("expiresAt").asText());
+        Instant startsAt = Instant.parse(trip.get("startsAt").asString());
+        Instant expiresAt = Instant.parse(trip.get("expiresAt").asString());
         assertThat(Duration.between(startsAt, expiresAt)).isEqualTo(Duration.ofHours(2));
         assertThat(Duration.between(before, startsAt).abs()).isLessThan(Duration.ofSeconds(10));
     }
@@ -110,8 +110,8 @@ class TripIT extends IntegrationTest {
 
         JsonNode trip = create(priya, body).getBody();
 
-        assertThat(Duration.between(Instant.parse(trip.get("startsAt").asText()),
-                Instant.parse(trip.get("expiresAt").asText()))).isEqualTo(Duration.ofHours(hours));
+        assertThat(Duration.between(Instant.parse(trip.get("startsAt").asString()),
+                Instant.parse(trip.get("expiresAt").asString()))).isEqualTo(Duration.ofHours(hours));
     }
 
     @ParameterizedTest(name = "{0} hours is refused")
@@ -123,7 +123,7 @@ class TripIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = create(priya, body);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("VALIDATION_FAILED");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("VALIDATION_FAILED");
     }
 
     @Test
@@ -142,7 +142,7 @@ class TripIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = create(priya, body);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().get("errors").findValuesAsText("field")).contains("destination.lat");
+        assertThat(response.getBody().get("errors").findValuesAsString("field")).contains("destination.lat");
     }
 
     @Test
@@ -154,7 +154,7 @@ class TripIT extends IntegrationTest {
         ResponseEntity<JsonNode> fourth = create(priya, phoenixTrip());
 
         assertThat(fourth.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(fourth.getBody().get("code").asText()).isEqualTo("TOO_MANY_TRIPS");
+        assertThat(fourth.getBody().get("code").asString()).isEqualTo("TOO_MANY_TRIPS");
     }
 
     @Test
@@ -185,16 +185,16 @@ class TripIT extends IntegrationTest {
 
     @Test
     void myActiveTripsListsOnlyRunningTripsNewestFirst() {
-        String older = create(priya, phoenixTrip()).getBody().get("id").asText();
+        String older = create(priya, phoenixTrip()).getBody().get("id").asString();
         Map<String, Object> body = phoenixTrip();
         body.put("name", "Sunday brunch");
-        String newer = create(priya, body).getBody().get("id").asText();
-        String ended = create(priya, phoenixTrip()).getBody().get("id").asText();
+        String newer = create(priya, body).getBody().get("id").asString();
+        String ended = create(priya, phoenixTrip()).getBody().get("id").asString();
         jdbc.update("UPDATE trips SET status = 'ended', ended_at = now() WHERE id = ?::uuid", ended);
 
         JsonNode list = get(TRIPS + "?status=active", priya).getBody();
 
-        assertThat(list.findValuesAsText("id")).containsExactly(newer, older);
+        assertThat(list.findValuesAsString("id")).containsExactly(newer, older);
     }
 
     @Test
@@ -207,38 +207,38 @@ class TripIT extends IntegrationTest {
     @Test
     void aMemberCanReadTheTripAndItsInvite() {
         JsonNode created = create(priya, phoenixTrip()).getBody();
-        String id = created.get("id").asText();
+        String id = created.get("id").asString();
 
         JsonNode trip = get(TRIPS + "/" + id, priya).getBody();
         JsonNode invite = get(TRIPS + "/" + id + "/invite", priya).getBody();
 
-        assertThat(trip.get("code").asText()).isEqualTo(created.get("code").asText());
-        assertThat(invite.get("code").asText()).isEqualTo(created.get("code").asText());
-        assertThat(invite.get("url").asText()).endsWith("/join/" + created.get("code").asText());
-        assertThat(invite.get("hostName").asText()).isEqualTo("Priya");
-        assertThat(invite.get("tripName").asText()).isEqualTo("Saturday at Phoenix");
+        assertThat(trip.get("code").asString()).isEqualTo(created.get("code").asString());
+        assertThat(invite.get("code").asString()).isEqualTo(created.get("code").asString());
+        assertThat(invite.get("url").asString()).endsWith("/join/" + created.get("code").asString());
+        assertThat(invite.get("hostName").asString()).isEqualTo("Priya");
+        assertThat(invite.get("tripName").asString()).isEqualTo("Saturday at Phoenix");
     }
 
     @Test
     void someoneElsesTripLooksTheSameAsATripThatDoesNotExist() {
-        String id = create(priya, phoenixTrip()).getBody().get("id").asText();
+        String id = create(priya, phoenixTrip()).getBody().get("id").asString();
 
         ResponseEntity<JsonNode> notMine = get(TRIPS + "/" + id, aman);
         ResponseEntity<JsonNode> missing = get(TRIPS + "/01890000-0000-7000-8000-000000000000", aman);
         ResponseEntity<JsonNode> notMyInvite = get(TRIPS + "/" + id + "/invite", aman);
 
         assertThat(notMine.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(notMine.getBody().get("code").asText()).isEqualTo("TRIP_NOT_FOUND");
+        assertThat(notMine.getBody().get("code").asString()).isEqualTo("TRIP_NOT_FOUND");
         assertThat(missing.getBody().get("detail")).isEqualTo(notMine.getBody().get("detail"));
         assertThat(notMyInvite.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test
     void aTripPastItsExpiryShowsAsExpiredEvenBeforeTheCleanUpJob() {
-        String id = create(priya, phoenixTrip()).getBody().get("id").asText();
+        String id = create(priya, phoenixTrip()).getBody().get("id").asString();
         jdbc.update("UPDATE trips SET starts_at = now() - interval '3 hours', expires_at = now() - interval '1 minute'");
 
-        assertThat(get(TRIPS + "/" + id, priya).getBody().get("status").asText()).isEqualTo("expired");
+        assertThat(get(TRIPS + "/" + id, priya).getBody().get("status").asString()).isEqualTo("expired");
         assertThat(get(TRIPS, priya).getBody()).isEmpty();
     }
 
@@ -263,8 +263,8 @@ class TripIT extends IntegrationTest {
     void timesAreReturnedInUtc() {
         JsonNode trip = create(priya, phoenixTrip()).getBody();
 
-        assertThat(trip.get("startsAt").asText()).endsWith("Z");
-        assertThat(Instant.parse(trip.get("expiresAt").asText()).getEpochSecond())
+        assertThat(trip.get("startsAt").asString()).endsWith("Z");
+        assertThat(Instant.parse(trip.get("expiresAt").asString()).getEpochSecond())
                 .isCloseTo(Instant.now().plus(Duration.ofHours(2)).getEpochSecond(), within(30L));
     }
 }

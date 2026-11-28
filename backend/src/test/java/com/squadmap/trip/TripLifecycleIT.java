@@ -1,6 +1,6 @@
 package com.squadmap.trip;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import com.squadmap.trip.service.TripLifecycleService;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,13 +36,13 @@ class TripLifecycleIT extends IntegrationTest {
         host = signUp("Priya", "priya@example.com");
         JsonNode trip = send(HttpMethod.POST, "/api/v1/trips", host, Map.of(
                 "name", "Saturday at Phoenix", "shareHours", 2, "chatEnabled", true), null).getBody();
-        tripId = trip.get("id").asText();
-        code = trip.get("code").asText();
+        tripId = trip.get("id").asString();
+        code = trip.get("code").asString();
     }
 
     private String signUp(String name, String email) {
         return post("/api/v1/auth/signup", Map.of("name", name, "email", email,
-                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asText();
+                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asString();
     }
 
     private ResponseEntity<JsonNode> send(HttpMethod method, String path, String token, Object body,
@@ -76,8 +76,8 @@ class TripLifecycleIT extends IntegrationTest {
     }
 
     private static Duration length(JsonNode trip) {
-        return Duration.between(Instant.parse(trip.get("startsAt").asText()),
-                Instant.parse(trip.get("expiresAt").asText()));
+        return Duration.between(Instant.parse(trip.get("startsAt").asString()),
+                Instant.parse(trip.get("expiresAt").asString()));
     }
 
     // --- extending ---
@@ -105,7 +105,7 @@ class TripLifecycleIT extends IntegrationTest {
         ResponseEntity<JsonNode> tooLong = extend(host, 30);
 
         assertThat(tooLong.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(tooLong.getBody().get("code").asText()).isEqualTo("EXTEND_LIMIT");
+        assertThat(tooLong.getBody().get("code").asString()).isEqualTo("EXTEND_LIMIT");
         assertThat(tooLong.getBody().get("maxExtraMinutes").asLong()).isZero();
     }
 
@@ -119,7 +119,7 @@ class TripLifecycleIT extends IntegrationTest {
         ResponseEntity<JsonNode> tooLong = extend(host, 120);
 
         assertThat(tooLong.getBody().get("maxExtraMinutes").asLong()).isEqualTo(60);
-        assertThat(tooLong.getBody().get("detail").asText()).contains("1 hour");
+        assertThat(tooLong.getBody().get("detail").asString()).contains("1 hour");
         assertThat(extend(host, 60).getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 
@@ -130,12 +130,12 @@ class TripLifecycleIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = extend(aman, 30);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("NOT_HOST");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("NOT_HOST");
     }
 
     @Test
     void guestsCannotExtend() {
-        String pass = joinAsGuest("Aman").get("accessToken").asText();
+        String pass = joinAsGuest("Aman").get("accessToken").asString();
 
         assertThat(extend(pass, 30).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
@@ -163,11 +163,11 @@ class TripLifecycleIT extends IntegrationTest {
         extend(host, 60);
 
         ResponseEntity<JsonNode> renewed = send(HttpMethod.POST, "/api/v1/trips/" + tripId + "/guest-pass",
-                guest.get("accessToken").asText(), null, null);
+                guest.get("accessToken").asString(), null, null);
 
         assertThat(renewed.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(renewed.getBody().get("expiresIn").asLong() - before).isBetween(3_590L, 3_610L);
-        assertThat(renewed.getBody().get("memberId").asText()).isEqualTo(guest.get("memberId").asText());
+        assertThat(renewed.getBody().get("memberId").asString()).isEqualTo(guest.get("memberId").asString());
         assertThat(renewed.getBody().get("sharingLocation").asBoolean()).isTrue();
     }
 
@@ -175,7 +175,7 @@ class TripLifecycleIT extends IntegrationTest {
     void onlyAGuestCanRenewAPassAndOnlyForTheirTrip() {
         assertThat(send(HttpMethod.POST, "/api/v1/trips/" + tripId + "/guest-pass", host, null, null)
                 .getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        String pass = joinAsGuest("Aman").get("accessToken").asText();
+        String pass = joinAsGuest("Aman").get("accessToken").asString();
         assertThat(send(HttpMethod.POST, "/api/v1/trips/01890000-0000-7000-8000-000000000000/guest-pass", pass,
                 null, null).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
@@ -189,7 +189,7 @@ class TripLifecycleIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = send(HttpMethod.POST, "/api/v1/trips/" + tripId + "/end", host, null, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody().get("status").asText()).isEqualTo("ended");
+        assertThat(response.getBody().get("status").asString()).isEqualTo("ended");
         assertThat(send(HttpMethod.GET, "/api/v1/join/" + code + "/preview", null, null, null).getStatusCode())
                 .isEqualTo(HttpStatus.GONE);
         assertThat(send(HttpMethod.GET, "/api/v1/trips", host, null, null).getBody()).isEmpty();
@@ -214,7 +214,7 @@ class TripLifecycleIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = send(HttpMethod.POST, "/api/v1/trips/" + tripId + "/end", aman, null, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("NOT_HOST");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("NOT_HOST");
     }
 
     @Test
@@ -229,7 +229,7 @@ class TripLifecycleIT extends IntegrationTest {
 
     @Test
     void aGuestCanLeaveAndTheirPassStopsOpeningTheTrip() {
-        String pass = joinAsGuest("Aman").get("accessToken").asText();
+        String pass = joinAsGuest("Aman").get("accessToken").asString();
 
         ResponseEntity<JsonNode> response = send(HttpMethod.DELETE, "/api/v1/trips/" + tripId + "/members/me", pass,
                 null, null);
@@ -270,7 +270,7 @@ class TripLifecycleIT extends IntegrationTest {
                 null, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("HOST_CANNOT_LEAVE");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("HOST_CANNOT_LEAVE");
     }
 
     @Test
@@ -318,7 +318,7 @@ class TripLifecycleIT extends IntegrationTest {
 
         assertThat(first.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(retry.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(retry.getBody().get("id").asText()).isEqualTo(first.getBody().get("id").asText());
+        assertThat(retry.getBody().get("id").asString()).isEqualTo(first.getBody().get("id").asString());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM trips WHERE name = 'Brunch'", Integer.class))
                 .isEqualTo(1);
     }

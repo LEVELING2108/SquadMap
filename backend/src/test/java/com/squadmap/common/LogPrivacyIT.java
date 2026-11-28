@@ -1,6 +1,6 @@
 package com.squadmap.common;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,7 +38,7 @@ class LogPrivacyIT extends IntegrationTest {
         String email = "log-check-" + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
         ResponseEntity<JsonNode> signedUp = post("/api/v1/auth/signup", Map.of("name", "Priya", "email", email,
                 "password", PASSWORD, "acceptedTerms", true));
-        String host = signedUp.getBody().get("accessToken").asText();
+        String host = signedUp.getBody().get("accessToken").asString();
         String refresh = signedUp.getHeaders().getOrEmpty(HttpHeaders.SET_COOKIE).stream()
                 .filter(cookie -> cookie.startsWith("sm_refresh=")).findFirst().orElseThrow()
                 .substring("sm_refresh=".length()).split(";")[0];
@@ -47,11 +47,11 @@ class LogPrivacyIT extends IntegrationTest {
 
         JsonNode trip = send(HttpMethod.POST, "/api/v1/trips", host, Map.of("name", "Saturday at Phoenix",
                 "shareHours", 2, "chatEnabled", true)).getBody();
-        String tripId = trip.get("id").asText();
-        String code = trip.get("code").asText();
+        String tripId = trip.get("id").asString();
+        String code = trip.get("code").asString();
         JsonNode joined = send(HttpMethod.POST, "/api/v1/join/" + code, null,
                 Map.of("displayName", "Aman", "shareLocation", true)).getBody();
-        String guest = joined.get("accessToken").asText();
+        String guest = joined.get("accessToken").asString();
 
         send(HttpMethod.POST, "/api/v1/trips/" + tripId + "/locations", guest, reading(LAT, LNG, 8));
         // One the server refuses (too rough), which is logged as a refusal.

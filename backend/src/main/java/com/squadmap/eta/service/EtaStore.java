@@ -1,7 +1,7 @@
 package com.squadmap.eta.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.squadmap.eta.domain.Eta;
 import com.squadmap.eta.domain.Route;
 import com.squadmap.eta.domain.TravelMode;
@@ -121,7 +121,7 @@ public class EtaStore {
     private String write(Object value) {
         try {
             return json.writeValueAsString(value);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("ETA could not be written", e);
         }
     }
@@ -132,7 +132,7 @@ public class EtaStore {
         }
         try {
             return json.readValue(value, type);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return null;
         }
     }

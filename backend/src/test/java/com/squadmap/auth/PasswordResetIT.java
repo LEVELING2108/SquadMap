@@ -1,6 +1,6 @@
 package com.squadmap.auth;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import com.squadmap.Mailpit;
 import com.squadmap.auth.service.PasswordResetService;
@@ -107,7 +107,7 @@ class PasswordResetIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = post(FORGOT, Map.of("email", "not-an-email"));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("VALIDATION_FAILED");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("VALIDATION_FAILED");
     }
 
     @Test
@@ -142,7 +142,7 @@ class PasswordResetIT extends IntegrationTest {
         ResponseEntity<JsonNode> refresh = rest.exchange("/api/v1/auth/refresh", HttpMethod.POST,
                 new HttpEntity<>(headers), JsonNode.class);
         assertThat(refresh.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        assertThat(refresh.getBody().get("code").asText()).isEqualTo("SESSION_EXPIRED");
+        assertThat(refresh.getBody().get("code").asString()).isEqualTo("SESSION_EXPIRED");
     }
 
     @Test
@@ -153,7 +153,7 @@ class PasswordResetIT extends IntegrationTest {
         ResponseEntity<JsonNode> again = reset(token, "yet another passphrase");
 
         assertThat(again.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(again.getBody().get("code").asText()).isEqualTo("RESET_LINK_INVALID");
+        assertThat(again.getBody().get("code").asString()).isEqualTo("RESET_LINK_INVALID");
         assertThat(login(NEW_PASSWORD)).isEqualTo(HttpStatus.OK);
     }
 
@@ -165,7 +165,7 @@ class PasswordResetIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = reset(token, NEW_PASSWORD);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("RESET_LINK_INVALID");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("RESET_LINK_INVALID");
         assertThat(login(OLD_PASSWORD)).isEqualTo(HttpStatus.OK);
     }
 
@@ -175,7 +175,7 @@ class PasswordResetIT extends IntegrationTest {
         mailpit.deleteAll();
         String second = requestLink().resetToken();
 
-        assertThat(reset(first, NEW_PASSWORD).getBody().get("code").asText()).isEqualTo("RESET_LINK_INVALID");
+        assertThat(reset(first, NEW_PASSWORD).getBody().get("code").asString()).isEqualTo("RESET_LINK_INVALID");
         assertThat(reset(second, NEW_PASSWORD).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
     }
 
@@ -184,7 +184,7 @@ class PasswordResetIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = reset("made-up-value-that-was-never-issued-0000000", NEW_PASSWORD);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("RESET_LINK_INVALID");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("RESET_LINK_INVALID");
     }
 
     @Test
@@ -194,7 +194,7 @@ class PasswordResetIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = reset(token, "short");
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("VALIDATION_FAILED");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("VALIDATION_FAILED");
         // A rejected password does not use up the link.
         assertThat(reset(token, NEW_PASSWORD).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
     }
@@ -204,7 +204,7 @@ class PasswordResetIT extends IntegrationTest {
         String token = requestLink().resetToken();
         jdbc.update("UPDATE users SET deleted_at = now()");
 
-        assertThat(reset(token, NEW_PASSWORD).getBody().get("code").asText()).isEqualTo("RESET_LINK_INVALID");
+        assertThat(reset(token, NEW_PASSWORD).getBody().get("code").asString()).isEqualTo("RESET_LINK_INVALID");
     }
 
     @Test

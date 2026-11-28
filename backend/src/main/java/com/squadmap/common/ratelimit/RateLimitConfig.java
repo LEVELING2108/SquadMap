@@ -9,7 +9,7 @@ import io.lettuce.core.api.StatefulRedisConnection;
 import io.lettuce.core.codec.ByteArrayCodec;
 import io.lettuce.core.codec.RedisCodec;
 import io.lettuce.core.codec.StringCodec;
-import org.springframework.boot.autoconfigure.data.redis.RedisConnectionDetails;
+import org.springframework.boot.data.redis.autoconfigure.DataRedisConnectionDetails;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -23,8 +23,8 @@ import java.time.Duration;
 public class RateLimitConfig {
 
     @Bean(destroyMethod = "shutdown")
-    RedisClient rateLimitRedisClient(RedisConnectionDetails details) {
-        RedisConnectionDetails.Standalone standalone = details.getStandalone();
+    RedisClient rateLimitRedisClient(DataRedisConnectionDetails details) {
+        DataRedisConnectionDetails.Standalone standalone = details.getStandalone();
         RedisURI.Builder uri = RedisURI.builder()
                 .withHost(standalone.getHost())
                 .withPort(standalone.getPort())

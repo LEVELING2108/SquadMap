@@ -241,6 +241,6 @@ public class LocationService {
     }
 
     private static ApiException rejected(String message) {
-        return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.LOCATION_REJECTED, message);
+        return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.LOCATION_REJECTED, message);
     }
 }

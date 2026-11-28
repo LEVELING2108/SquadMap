@@ -12,11 +12,15 @@ All notable changes to SquadMap are recorded here. The format follows
   locally and in CI. Springdoc 2.10.1, Sentry 8.66.0, Bucket4j 8.23.0 and the PostgreSQL driver 42.7.15
   are updated with it. The tests load Mockito as a Java agent instead of letting it attach itself, which
   Java warns about and a future release will refuse.
+- The backend moves to Spring Boot 4.1 (Spring 7, Spring Security 7, Jackson 3, Hibernate 7, Tomcat 11,
+  Netty 4.2), with Springdoc 3, Sentry's Spring Boot 4 starter and Testcontainers 2. The API is unchanged:
+  its OpenAPI document is identical before and after. A true/false field left out of a request still
+  means false.
 
-### Known issues
+### Security
 
-- Netty, used by the Redis client, warns once at start-up on Java 25 that it calls a memory method Java
-  plans to remove. It still works; the Netty release that stops this comes with Spring Boot 4.
+- The two Spring MVC issues the dependency scan used to pass over (Server-Sent Events with view fragments,
+  and XsltView paths) are fixed by Spring 7, so the scan now has no exceptions at all.
 
 ## [0.7.0] - 2026-11-28
 

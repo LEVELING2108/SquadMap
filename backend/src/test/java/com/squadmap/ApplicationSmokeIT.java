@@ -1,6 +1,6 @@
 package com.squadmap;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -15,7 +15,7 @@ class ApplicationSmokeIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = rest.getForEntity("/actuator/health", JsonNode.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody().get("status").asText()).isEqualTo("UP");
+        assertThat(response.getBody().get("status").asString()).isEqualTo("UP");
     }
 
     @Test
@@ -44,7 +44,7 @@ class ApplicationSmokeIT extends IntegrationTest {
         assertThat(response.getHeaders().getContentType().isCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .isTrue();
         assertThat(response.getBody().get("status").asInt()).isEqualTo(401);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("UNAUTHENTICATED");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("UNAUTHENTICATED");
     }
 
     @Test

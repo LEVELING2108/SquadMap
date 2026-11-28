@@ -1,8 +1,8 @@
 package com.squadmap.location;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.messaging.converter.MappingJackson2MessageConverter;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import org.springframework.messaging.converter.JacksonJsonMessageConverter;
 import org.springframework.messaging.simp.stomp.StompFrameHandler;
 import org.springframework.messaging.simp.stomp.StompHeaders;
 import org.springframework.messaging.simp.stomp.StompSession;
@@ -32,7 +32,7 @@ public final class LiveClient implements AutoCloseable {
     private StompSession session;
 
     private LiveClient() {
-        stomp.setMessageConverter(new MappingJackson2MessageConverter());
+        stomp.setMessageConverter(new JacksonJsonMessageConverter());
     }
 
     /** Connects with the given access token (or none), waiting up to 5 seconds. */

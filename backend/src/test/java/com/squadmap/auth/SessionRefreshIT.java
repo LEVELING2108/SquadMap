@@ -1,6 +1,6 @@
 package com.squadmap.auth;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import com.squadmap.auth.service.RefreshTokenService;
 import org.junit.jupiter.api.BeforeEach;
@@ -84,7 +84,7 @@ class SessionRefreshIT extends IntegrationTest {
 
     private void assertSessionEnded(ResponseEntity<JsonNode> response) {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("SESSION_EXPIRED");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("SESSION_EXPIRED");
         assertThat(refreshCookie(response).getMaxAge()).isEqualTo(Duration.ZERO);
     }
 
@@ -128,12 +128,12 @@ class SessionRefreshIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = withCookie(REFRESH, firstCookie);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody().get("accessToken").asText()).isNotBlank();
-        assertThat(response.getBody().get("user").get("email").asText()).isEqualTo("priya@example.com");
+        assertThat(response.getBody().get("accessToken").asString()).isNotBlank();
+        assertThat(response.getBody().get("user").get("email").asString()).isEqualTo("priya@example.com");
         String next = refreshCookie(response).getValue();
         assertThat(next).isNotEqualTo(firstCookie);
 
-        ResponseEntity<JsonNode> me = get("/api/v1/me", response.getBody().get("accessToken").asText());
+        ResponseEntity<JsonNode> me = get("/api/v1/me", response.getBody().get("accessToken").asString());
         assertThat(me.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 
