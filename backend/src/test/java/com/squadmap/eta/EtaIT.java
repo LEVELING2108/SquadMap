@@ -1,6 +1,6 @@
 package com.squadmap.eta;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.FakeMapbox;
 import com.squadmap.IntegrationTest;
 import com.squadmap.common.ratelimit.RateLimit;
@@ -67,12 +67,12 @@ class EtaIT extends IntegrationTest {
                 "shareHours", 2, "chatEnabled", true,
                 "destination", Map.of("name", "Phoenix Marketcity", "lat", DEST_LAT, "lng", DEST_LNG,
                         "fromSearch", false))).getBody();
-        tripId = trip.get("id").asText();
-        code = trip.get("code").asText();
+        tripId = trip.get("id").asString();
+        code = trip.get("code").asString();
         JsonNode joined = send(HttpMethod.POST, "/api/v1/join/" + code, null,
                 Map.of("displayName", "Aman", "shareLocation", true)).getBody();
-        guest = joined.get("accessToken").asText();
-        guestMemberId = joined.get("memberId").asText();
+        guest = joined.get("accessToken").asString();
+        guestMemberId = joined.get("memberId").asString();
     }
 
     @AfterEach
@@ -94,12 +94,12 @@ class EtaIT extends IntegrationTest {
 
         JsonNode live = priya.next(etaTopic(), 5_000);
         assertThat(live).isNotNull();
-        assertThat(live.get("memberId").asText()).isEqualTo(guestMemberId);
+        assertThat(live.get("memberId").asString()).isEqualTo(guestMemberId);
         assertThat(live.get("distanceM").asLong()).isEqualTo(2400);
         assertThat(live.get("durationS").asLong()).isEqualTo(420);
         // 2.6 km away and nothing chosen yet: by car.
-        assertThat(live.get("mode").asText()).isEqualTo("car");
-        assertThat(live.get("route").asText()).isEqualTo("route-from-aman");
+        assertThat(live.get("mode").asString()).isEqualTo("car");
+        assertThat(live.get("route").asString()).isEqualTo("route-from-aman");
         assertThat(live.get("estimated").asBoolean()).isFalse();
         assertThat(live.get("progress").asDouble()).isZero();
         // From the member to the destination, longitude first, as Mapbox wants.
@@ -117,7 +117,7 @@ class EtaIT extends IntegrationTest {
 
         JsonNode aman = etas(host).get(0);
 
-        assertThat(aman.get("memberId").asText()).isEqualTo(guestMemberId);
+        assertThat(aman.get("memberId").asString()).isEqualTo(guestMemberId);
         assertThat(aman.get("durationS").asLong()).isEqualTo(300);
         assertThat(get("/api/v1/trips/" + tripId + "/eta", guest).getStatusCode()).isEqualTo(HttpStatus.OK);
     }
@@ -137,7 +137,7 @@ class EtaIT extends IntegrationTest {
 
         await(() -> etas(host).size() == 1);
 
-        assertThat(etas(host).get(0).get("mode").asText()).isEqualTo("car");
+        assertThat(etas(host).get(0).get("mode").asString()).isEqualTo("car");
     }
 
     @Test
@@ -150,11 +150,11 @@ class EtaIT extends IntegrationTest {
                 "/api/v1/trips/" + tripId + "/members/me/travel-mode", guest, Map.of("mode", "walk"));
 
         assertThat(chosen.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
-        await(() -> "walk".equals(etas(host).get(0).get("mode").asText()));
+        await(() -> "walk".equals(etas(host).get(0).get("mode").asString()));
         assertThat(etas(host).get(0).get("durationS").asLong()).isEqualTo(1500);
         assertThat(FakeMapbox.get().directionsPaths().getLast()).startsWith("/directions/v5/mapbox/walking/");
         JsonNode aman = get("/api/v1/trips/" + tripId + "/members", host).getBody().get(1);
-        assertThat(aman.get("travelMode").asText()).isEqualTo("walk");
+        assertThat(aman.get("travelMode").asString()).isEqualTo("walk");
     }
 
     @Test
@@ -187,9 +187,9 @@ class EtaIT extends IntegrationTest {
     void aTripWithoutADestinationHasNoEtas() {
         JsonNode trip = send(HttpMethod.POST, "/api/v1/trips", host,
                 Map.of("name", "Anywhere", "shareHours", 1, "chatEnabled", false)).getBody();
-        String other = trip.get("id").asText();
-        String rohan = send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asText(), null,
-                Map.of("displayName", "Rohan", "shareLocation", true)).getBody().get("accessToken").asText();
+        String other = trip.get("id").asString();
+        String rohan = send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asString(), null,
+                Map.of("displayName", "Rohan", "shareLocation", true)).getBody().get("accessToken").asString();
 
         send(HttpMethod.POST, "/api/v1/trips/" + other + "/locations", rohan, reading(18.58, 73.90, null));
 
@@ -269,8 +269,8 @@ class EtaIT extends IntegrationTest {
         publish(guest, reading(18.5623, 73.9167, null));
 
         JsonNode arrived = priya.next(eventsTopic(), 5_000);
-        assertThat(arrived.get("type").asText()).isEqualTo("ARRIVED");
-        assertThat(arrived.get("displayName").asText()).isEqualTo("Aman");
+        assertThat(arrived.get("type").asString()).isEqualTo("ARRIVED");
+        assertThat(arrived.get("displayName").asString()).isEqualTo("Aman");
         JsonNode aman = get("/api/v1/trips/" + tripId + "/members", host).getBody().get(1);
         assertThat(aman.get("arrivedAt").isNull()).isFalse();
         assertThat(etas(host)).isEmpty();
@@ -379,7 +379,7 @@ class EtaIT extends IntegrationTest {
 
     private String signUp(String name, String email) {
         return post("/api/v1/auth/signup", Map.of("name", name, "email", email,
-                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asText();
+                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asString();
     }
 
     private ResponseEntity<JsonNode> send(HttpMethod method, String path, String token, Object body) {

@@ -1,6 +1,6 @@
 package com.squadmap.location;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import com.squadmap.trip.service.TripLifecycleService;
 import org.junit.jupiter.api.AfterEach;
@@ -54,11 +54,11 @@ class PauseLocationIT extends IntegrationTest {
         host = signUp("Priya", "priya@example.com");
         JsonNode trip = send(HttpMethod.POST, "/api/v1/trips", host,
                 Map.of("name", "Saturday at Phoenix", "shareHours", 2, "chatEnabled", true)).getBody();
-        tripId = trip.get("id").asText();
-        code = trip.get("code").asText();
+        tripId = trip.get("id").asString();
+        code = trip.get("code").asString();
         JsonNode joined = join("Aman", true);
-        guest = joined.get("accessToken").asText();
-        guestMemberId = joined.get("memberId").asText();
+        guest = joined.get("accessToken").asString();
+        guestMemberId = joined.get("memberId").asString();
     }
 
     @AfterEach
@@ -76,9 +76,9 @@ class PauseLocationIT extends IntegrationTest {
         assertThat(pause(guest, true).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
 
         JsonNode event = priya.next(events(), WAIT_MS);
-        assertThat(event.get("type").asText()).isEqualTo("PAUSED");
-        assertThat(event.get("memberId").asText()).isEqualTo(guestMemberId);
-        assertThat(event.get("displayName").asText()).isEqualTo("Aman");
+        assertThat(event.get("type").asString()).isEqualTo("PAUSED");
+        assertThat(event.get("memberId").asString()).isEqualTo(guestMemberId);
+        assertThat(event.get("displayName").asString()).isEqualTo("Aman");
         // No longer runs out after 10 minutes.
         assertThat(redis.getExpire(spotKey())).isEqualTo(-1L);
         JsonNode aman = get("/api/v1/trips/" + tripId + "/members", host).getBody().get(1);
@@ -95,7 +95,7 @@ class PauseLocationIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = publish(guest, reading(18.5690, 73.9150, 10));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("PAUSED");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("PAUSED");
         JsonNode aman = get("/api/v1/trips/" + tripId + "/members", host).getBody().get(1);
         assertThat(aman.get("location").get("lat").asDouble()).isEqualTo(18.5679);
     }
@@ -111,7 +111,7 @@ class PauseLocationIT extends IntegrationTest {
 
         assertThat(pause(guest, false).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
 
-        assertThat(priya.next(events(), WAIT_MS).get("type").asText()).isEqualTo("RESUMED");
+        assertThat(priya.next(events(), WAIT_MS).get("type").asString()).isEqualTo("RESUMED");
         assertThat(redis.getExpire(spotKey())).isBetween(590L, 600L);
         JsonNode aman = get("/api/v1/trips/" + tripId + "/members", host).getBody().get(1);
         assertThat(aman.get("pausedAt").isNull()).isTrue();
@@ -149,7 +149,7 @@ class PauseLocationIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = pause(host, true);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("NOT_SHARING");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("NOT_SHARING");
     }
 
     @Test
@@ -257,7 +257,7 @@ class PauseLocationIT extends IntegrationTest {
 
     private String signUp(String name, String email) {
         return post("/api/v1/auth/signup", Map.of("name", name, "email", email,
-                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asText();
+                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asString();
     }
 
     private ResponseEntity<JsonNode> send(HttpMethod method, String path, String token, Object body) {

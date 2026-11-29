@@ -1,6 +1,6 @@
 package com.squadmap.place;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.FakeMapbox;
 import com.squadmap.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,7 +33,7 @@ class NearbyIT extends IntegrationTest {
     @BeforeEach
     void signUp() {
         priya = post("/api/v1/auth/signup", Map.of("name", "Priya", "email", "priya@example.com",
-                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asText();
+                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asString();
     }
 
     /** A Search Box category result, with the fields the app reads. */
@@ -54,11 +54,11 @@ class NearbyIT extends IntegrationTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode first = response.getBody().get(0);
-        assertThat(first.get("name").asText()).isEqualTo("Cafe Chopped Leaf");
-        assertThat(first.get("address").asText()).isEqualTo("Rose Garden Society, Pune");
-        assertThat(first.get("kind").asText()).isEqualTo("cafes");
+        assertThat(first.get("name").asString()).isEqualTo("Cafe Chopped Leaf");
+        assertThat(first.get("address").asString()).isEqualTo("Rose Garden Society, Pune");
+        assertThat(first.get("kind").asString()).isEqualTo("cafes");
         assertThat(first.get("distanceMeters").asLong()).isBetween(40L, 80L);
-        assertThat(response.getBody().get(1).get("name").asText()).isEqualTo("Cafe Far");
+        assertThat(response.getBody().get(1).get("name").asString()).isEqualTo("Cafe Far");
     }
 
     @ParameterizedTest
@@ -104,7 +104,7 @@ class NearbyIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = get(NEARBY + "?category=sights&near=18.56789,73.91432", priya);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("PLACES_UNAVAILABLE");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("PLACES_UNAVAILABLE");
         assertThat(output.getAll()).contains("Mapbox category search answered 500")
                 .doesNotContain(FakeMapbox.TOKEN, "18.56", "73.91");
     }
@@ -116,9 +116,9 @@ class NearbyIT extends IntegrationTest {
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.setBearerAuth(priya);
         String code = rest.exchange("/api/v1/trips", HttpMethod.POST, new HttpEntity<>(trip, headers), JsonNode.class)
-                .getBody().get("code").asText();
+                .getBody().get("code").asString();
         String guest = post("/api/v1/join/" + code, Map.of("displayName", "Sourav", "shareLocation", false))
-                .getBody().get("accessToken").asText();
+                .getBody().get("accessToken").asString();
 
         assertThat(get(NEARBY + "?category=cafes&near=18.5,73.9", null).getStatusCode())
                 .isEqualTo(HttpStatus.UNAUTHORIZED);

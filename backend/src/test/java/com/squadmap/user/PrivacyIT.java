@@ -1,6 +1,6 @@
 package com.squadmap.user;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import com.squadmap.Mailpit;
 import com.squadmap.auth.service.AccountPurge;
@@ -35,7 +35,7 @@ class PrivacyIT extends IntegrationTest {
     void twoFriends() {
         ResponseEntity<JsonNode> signedUp = post("/api/v1/auth/signup", Map.of("name", "Priya",
                 "email", "priya@example.com", "password", PASSWORD, "acceptedTerms", true));
-        priya = signedUp.getBody().get("accessToken").asText();
+        priya = signedUp.getBody().get("accessToken").asString();
         priyasRefresh = signedUp.getHeaders().getOrEmpty(HttpHeaders.SET_COOKIE).stream()
                 .filter(cookie -> cookie.startsWith("sm_refresh=")).findFirst().orElseThrow()
                 .split(";")[0];
@@ -48,9 +48,9 @@ class PrivacyIT extends IntegrationTest {
     void exportsEverythingKeptAboutTheAccountAsAFile() {
         JsonNode trip = createTrip(priya, "Saturday at Phoenix");
         join(aman, trip, true);
-        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asText() + "/messages", aman,
+        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asString() + "/messages", aman,
                 Map.of("text", "On my way", "clientId", "6f1c0b52-6a3e-4a8e-9a43-3b1c2f8a7d10"));
-        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asText() + "/end", priya, Map.of());
+        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asString() + "/end", priya, Map.of());
 
         ResponseEntity<JsonNode> response = get("/api/v1/me/export", aman);
 
@@ -59,16 +59,16 @@ class PrivacyIT extends IntegrationTest {
                 .isEqualTo("attachment; filename=\"squadmap-data.json\"");
         assertThat(response.getHeaders().getCacheControl()).isEqualTo("no-store");
         JsonNode data = response.getBody();
-        assertThat(data.get("account").get("email").asText()).isEqualTo("aman@example.com");
-        assertThat(data.get("account").get("name").asText()).isEqualTo("Aman");
-        assertThat(data.get("settings").get("distanceUnit").asText()).isEqualTo("km");
+        assertThat(data.get("account").get("email").asString()).isEqualTo("aman@example.com");
+        assertThat(data.get("account").get("name").asString()).isEqualTo("Aman");
+        assertThat(data.get("settings").get("distanceUnit").asString()).isEqualTo("km");
         JsonNode exported = data.get("trips").get(0);
-        assertThat(exported.get("name").asText()).isEqualTo("Saturday at Phoenix");
-        assertThat(exported.get("yourRole").asText()).isEqualTo("member");
-        assertThat(exported.get("friends").asText()).isEqualTo("Priya");
+        assertThat(exported.get("name").asString()).isEqualTo("Saturday at Phoenix");
+        assertThat(exported.get("yourRole").asString()).isEqualTo("member");
+        assertThat(exported.get("friends").asString()).isEqualTo("Priya");
         assertThat(data.get("locationConsents")).hasSize(1);
-        assertThat(data.get("chatMessages").get(0).get("text").asText()).isEqualTo("On my way");
-        assertThat(data.get("alerts").get(0).get("kind").asText()).isEqualTo("trip_ended");
+        assertThat(data.get("chatMessages").get(0).get("text").asString()).isEqualTo("On my way");
+        assertThat(data.get("alerts").get(0).get("kind").asString()).isEqualTo("trip_ended");
         assertThat(data.get("pushDevices").asInt()).isZero();
         // No coordinates anywhere: none are kept.
         assertThat(data.toString()).doesNotContain("\"lat\"").doesNotContain("\"lng\"");
@@ -90,7 +90,7 @@ class PrivacyIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = deleteAccount(priya, "not my password");
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().get("errors").get(0).get("field").asText()).isEqualTo("password");
+        assertThat(response.getBody().get("errors").get(0).get("field").asString()).isEqualTo("password");
         assertThat(get("/api/v1/me", priya).getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 
@@ -109,15 +109,15 @@ class PrivacyIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = deleteAccount(priya, PASSWORD);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        Instant removeAt = Instant.parse(response.getBody().get("removeAt").asText());
+        Instant removeAt = Instant.parse(response.getBody().get("removeAt").asString());
         assertThat(removeAt).isBetween(Instant.now().plusSeconds(29L * 86_400), Instant.now().plusSeconds(31L * 86_400));
         // Signed out: the token no longer works, and the session can't be renewed.
         assertThat(get("/api/v1/me", priya).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(refresh(priyasRefresh).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         // The trip she hosted ended for everyone; she left the one she was on.
-        assertThat(get("/api/v1/trips/" + hosted.get("id").asText() + "/summary", guest).getBody()
-                .get("status").asText()).isEqualTo("ended");
-        JsonNode amansFriends = get("/api/v1/trips/" + amans.get("id").asText() + "/members", aman).getBody();
+        assertThat(get("/api/v1/trips/" + hosted.get("id").asString() + "/summary", guest).getBody()
+                .get("status").asString()).isEqualTo("ended");
+        JsonNode amansFriends = get("/api/v1/trips/" + amans.get("id").asString() + "/members", aman).getBody();
         assertThat(amansFriends).hasSize(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM push_subscriptions", Integer.class)).isZero();
         // The email says what happened and how to undo it.
@@ -137,8 +137,8 @@ class PrivacyIT extends IntegrationTest {
 
         assertThat(login.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(login.getBody().get("restored").asBoolean()).isTrue();
-        String token = login.getBody().get("accessToken").asText();
-        assertThat(get("/api/v1/me", token).getBody().get("name").asText()).isEqualTo("Priya");
+        String token = login.getBody().get("accessToken").asString();
+        assertThat(get("/api/v1/me", token).getBody().get("name").asString()).isEqualTo("Priya");
         // Kept for good: the daily job leaves it alone, and the next login is an ordinary one.
         jdbc.update("UPDATE users SET updated_at = now() - interval '40 days' WHERE email = 'priya@example.com'");
         purge.purgeClosedAccounts();
@@ -158,7 +158,7 @@ class PrivacyIT extends IntegrationTest {
     void after30DaysTheDataIsRemovedButFriendsKeepTheirTrips() {
         JsonNode trip = createTrip(priya, "Saturday at Phoenix");
         join(aman, trip, true);
-        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asText() + "/end", priya, Map.of());
+        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asString() + "/end", priya, Map.of());
         deleteAccount(priya, PASSWORD);
 
         // Not yet.
@@ -174,8 +174,8 @@ class PrivacyIT extends IntegrationTest {
                 Integer.class)).isZero();
         // Aman still has the trip, with her as a former member.
         JsonNode card = get("/api/v1/me/trips", aman).getBody().get("items").get(0);
-        assertThat(card.get("name").asText()).isEqualTo("Saturday at Phoenix");
-        assertThat(card.get("friends").get(0).asText()).isEqualTo("Former member");
+        assertThat(card.get("name").asString()).isEqualTo("Saturday at Phoenix");
+        assertThat(card.get("friends").get(0).asString()).isEqualTo("Former member");
         // She can no longer log in, and the address is free again.
         assertThat(login("priya@example.com", PASSWORD).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(post("/api/v1/auth/signup", Map.of("name", "Priya", "email", "priya@example.com",
@@ -219,13 +219,13 @@ class PrivacyIT extends IntegrationTest {
         Map<String, Object> body = token == null
                 ? Map.of("displayName", "Rohan", "shareLocation", share)
                 : Map.of("shareLocation", share);
-        JsonNode joined = send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asText(), token, body).getBody();
-        return token == null ? joined.get("accessToken").asText() : token;
+        JsonNode joined = send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asString(), token, body).getBody();
+        return token == null ? joined.get("accessToken").asString() : token;
     }
 
     private String signUp(String name, String email) {
         return post("/api/v1/auth/signup", Map.of("name", name, "email", email, "password", PASSWORD,
-                "acceptedTerms", true)).getBody().get("accessToken").asText();
+                "acceptedTerms", true)).getBody().get("accessToken").asString();
     }
 
     private ResponseEntity<JsonNode> send(HttpMethod method, String path, String token, Object body) {

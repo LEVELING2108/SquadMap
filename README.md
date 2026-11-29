@@ -30,7 +30,7 @@ app running locally with made-up people and locations. Waits are cut and the dri
 
 To record it again after a design change, with the app running: `node scripts/record-demo.mjs` in `frontend`.
 
-> Status: version 0.7.0, not deployed yet. Accounts, trips, invites, the live map with ETAs, trip chat, the
+> Status: version 0.8.0, not deployed yet. Accounts, trips, invites, the live map with ETAs, trip chat, the
 > trip menu, the installable app (PWA), the Light, Dark and Atlas themes, trip summaries, privacy controls
 > and the Terms and Privacy Policy work locally; see [Run it locally](#run-it-locally) to try it. Push
 > notifications are sent and received but still to be checked on a device.
@@ -39,7 +39,7 @@ To record it again after a design change, with the app running: `node scripts/re
 
 | Layer | Choice |
 | --- | --- |
-| Backend | Java 21, Spring Boot 3.5, Spring Security (JWT), STOMP over WebSocket |
+| Backend | Java 25, Spring Boot 4.1, Spring Security (JWT), STOMP over WebSocket |
 | Data | PostgreSQL 16, Redis 7, Flyway migrations |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS, Mapbox GL JS |
 | Platform | Installable PWA, Light, Dark and Atlas themes |
@@ -47,7 +47,7 @@ To record it again after a design change, with the app running: `node scripts/re
 
 ## Run it locally
 
-You need Docker, Java 21 or newer, Node 22 or newer, and `make`.
+You need Docker, Java 25 or newer, Node 22 or newer, and `make`.
 
 | Step | Command | Verify |
 | --- | --- | --- |

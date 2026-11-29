@@ -80,7 +80,7 @@ public class PlaceService {
                 .or(() -> candidates.stream()
                         .filter(place -> picked.metersTo(place.point()) <= SAME_SPOT_METERS)
                         .min(closest))
-                .orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.PLACE_NOT_CONFIRMED,
+                .orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.PLACE_NOT_CONFIRMED,
                         "We couldn't confirm that place. Search for it again, or drop a pin on the map."));
     }
 

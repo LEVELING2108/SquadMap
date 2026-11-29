@@ -1,6 +1,6 @@
 package com.squadmap.common.security;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
@@ -118,14 +118,14 @@ class RouteAccessIT extends IntegrationTest {
     private String guestPass() {
         String host = post("/api/v1/auth/signup", Map.of("name", "Priya", "email",
                 "priya-" + UUID.randomUUID() + "@example.com", "password", "correct horse battery",
-                "acceptedTerms", true)).getBody().get("accessToken").asText();
+                "acceptedTerms", true)).getBody().get("accessToken").asString();
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.setBearerAuth(host);
         JsonNode trip = rest.exchange("/api/v1/trips", HttpMethod.POST, new HttpEntity<>(
                 Map.of("name", "Dinner", "shareHours", 1, "chatEnabled", true), headers), JsonNode.class).getBody();
-        return post("/api/v1/join/" + trip.get("code").asText(),
-                Map.of("displayName", "Aman", "shareLocation", false)).getBody().get("accessToken").asText();
+        return post("/api/v1/join/" + trip.get("code").asString(),
+                Map.of("displayName", "Aman", "shareLocation", false)).getBody().get("accessToken").asString();
     }
 
     private HttpStatus call(String route, String token) {

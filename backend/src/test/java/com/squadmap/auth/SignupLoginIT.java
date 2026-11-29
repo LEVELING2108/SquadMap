@@ -1,6 +1,6 @@
 package com.squadmap.auth;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,12 +37,12 @@ class SignupLoginIT extends IntegrationTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         JsonNode body = response.getBody();
-        assertThat(body.get("accessToken").asText()).isNotBlank();
+        assertThat(body.get("accessToken").asString()).isNotBlank();
         assertThat(body.get("expiresIn").asLong()).isEqualTo(900);
-        assertThat(body.get("user").get("name").asText()).isEqualTo("Priya");
-        assertThat(body.get("user").get("email").asText()).isEqualTo("priya@example.com");
-        assertThat(body.get("user").get("color").asText()).matches("#[0-9A-F]{6}");
-        assertThat(body.get("user").get("id").asText()).hasSize(36);
+        assertThat(body.get("user").get("name").asString()).isEqualTo("Priya");
+        assertThat(body.get("user").get("email").asString()).isEqualTo("priya@example.com");
+        assertThat(body.get("user").get("color").asString()).matches("#[0-9A-F]{6}");
+        assertThat(body.get("user").get("id").asString()).hasSize(36);
     }
 
     @Test
@@ -78,7 +78,7 @@ class SignupLoginIT extends IntegrationTest {
 
         ResponseEntity<JsonNode> response = post(SIGNUP, body);
 
-        assertThat(response.getBody().get("user").get("name").asText()).isEqualTo("Priya");
+        assertThat(response.getBody().get("user").get("name").asString()).isEqualTo("Priya");
     }
 
     @Test
@@ -90,7 +90,7 @@ class SignupLoginIT extends IntegrationTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(response.getHeaders().getContentType().isCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .isTrue();
-        assertThat(response.getBody().get("code").asText()).isEqualTo("EMAIL_TAKEN");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("EMAIL_TAKEN");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM users", Integer.class)).isEqualTo(1);
     }
 
@@ -110,8 +110,8 @@ class SignupLoginIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = post(SIGNUP, body);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("VALIDATION_FAILED");
-        assertThat(response.getBody().get("errors").findValuesAsText("field")).contains(field);
+        assertThat(response.getBody().get("code").asString()).isEqualTo("VALIDATION_FAILED");
+        assertThat(response.getBody().get("errors").findValuesAsString("field")).contains(field);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM users", Integer.class)).isZero();
     }
 
@@ -123,7 +123,7 @@ class SignupLoginIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = post(SIGNUP, body);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("VALIDATION_FAILED");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("VALIDATION_FAILED");
     }
 
     @Test
@@ -142,7 +142,7 @@ class SignupLoginIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = post(SIGNUP, body);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().get("errors").findValuesAsText("field")).contains("acceptedTerms");
+        assertThat(response.getBody().get("errors").findValuesAsString("field")).contains("acceptedTerms");
     }
 
     @Test
@@ -153,7 +153,7 @@ class SignupLoginIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = post(SIGNUP, body);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("BAD_REQUEST");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("BAD_REQUEST");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM users", Integer.class)).isZero();
     }
 
@@ -167,8 +167,8 @@ class SignupLoginIT extends IntegrationTest {
                 post(LOGIN, Map.of("email", " Priya@Example.com", "password", PASSWORD));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody().get("accessToken").asText()).isNotBlank();
-        assertThat(response.getBody().get("user").get("email").asText()).isEqualTo("priya@example.com");
+        assertThat(response.getBody().get("accessToken").asString()).isNotBlank();
+        assertThat(response.getBody().get("user").get("email").asString()).isEqualTo("priya@example.com");
     }
 
     @Test
@@ -181,7 +181,7 @@ class SignupLoginIT extends IntegrationTest {
                 post(LOGIN, Map.of("email", "nobody@example.com", "password", PASSWORD));
 
         assertThat(wrongPassword.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        assertThat(wrongPassword.getBody().get("code").asText()).isEqualTo("INVALID_CREDENTIALS");
+        assertThat(wrongPassword.getBody().get("code").asString()).isEqualTo("INVALID_CREDENTIALS");
         assertThat(unknownEmail.getStatusCode()).isEqualTo(wrongPassword.getStatusCode());
         assertThat(unknownEmail.getBody()).isEqualTo(wrongPassword.getBody());
     }
@@ -196,7 +196,7 @@ class SignupLoginIT extends IntegrationTest {
                 post(LOGIN, Map.of("email", "priya@example.com", "password", PASSWORD));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("INVALID_CREDENTIALS");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("INVALID_CREDENTIALS");
     }
 
     @Test
@@ -204,6 +204,6 @@ class SignupLoginIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = post(LOGIN, Map.of("email", "priya@example.com"));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("VALIDATION_FAILED");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("VALIDATION_FAILED");
     }
 }

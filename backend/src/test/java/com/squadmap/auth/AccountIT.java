@@ -1,6 +1,6 @@
 package com.squadmap.auth;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,7 +36,7 @@ class AccountIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = post("/api/v1/auth/login", Map.of("email", email, "password", password));
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         String cookie = response.getHeaders().get(HttpHeaders.SET_COOKIE).get(0).split(";")[0];
-        return new Device(response.getBody().get("accessToken").asText(), cookie);
+        return new Device(response.getBody().get("accessToken").asString(), cookie);
     }
 
     private ResponseEntity<JsonNode> send(HttpMethod method, String path, Device device, Object body) {
@@ -90,8 +90,8 @@ class AccountIT extends IntegrationTest {
                 passwordChange("not my password", "a whole new passphrase"));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().get("errors").get(0).get("field").asText()).isEqualTo("currentPassword");
-        assertThat(response.getBody().get("errors").get(0).get("message").asText())
+        assertThat(response.getBody().get("errors").get(0).get("field").asString()).isEqualTo("currentPassword");
+        assertThat(response.getBody().get("errors").get(0).get("message").asString())
                 .isEqualTo("That isn't your current password.");
         logIn(EMAIL, PASSWORD);
     }
@@ -106,9 +106,9 @@ class AccountIT extends IntegrationTest {
                 passwordChange(PASSWORD, PASSWORD));
 
         assertThat(tooShort.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(tooShort.getBody().get("errors").get(0).get("field").asText()).isEqualTo("newPassword");
+        assertThat(tooShort.getBody().get("errors").get(0).get("field").asString()).isEqualTo("newPassword");
         assertThat(same.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(same.getBody().get("errors").get(0).get("field").asText()).isEqualTo("newPassword");
+        assertThat(same.getBody().get("errors").get(0).get("field").asString()).isEqualTo("newPassword");
     }
 
     @Test
@@ -183,7 +183,7 @@ class AccountIT extends IntegrationTest {
                 Map.of("email", "Priya.New@Example.com", "password", PASSWORD));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody().get("email").asText()).isEqualTo("priya.new@example.com");
+        assertThat(response.getBody().get("email").asString()).isEqualTo("priya.new@example.com");
         logIn("priya.new@example.com", PASSWORD);
         assertThat(post("/api/v1/auth/login", Map.of("email", EMAIL, "password", PASSWORD)).getStatusCode())
                 .isEqualTo(HttpStatus.UNAUTHORIZED);
@@ -210,9 +210,9 @@ class AccountIT extends IntegrationTest {
                 Map.of("email", "not-an-email", "password", PASSWORD));
 
         assertThat(taken.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(taken.getBody().get("code").asText()).isEqualTo("EMAIL_TAKEN");
+        assertThat(taken.getBody().get("code").asString()).isEqualTo("EMAIL_TAKEN");
         assertThat(same.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(wrongPassword.getBody().get("errors").get(0).get("field").asText()).isEqualTo("password");
+        assertThat(wrongPassword.getBody().get("errors").get(0).get("field").asString()).isEqualTo("password");
         assertThat(notAnEmail.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(mailpit.settledMessagesTo(EMAIL)).isEmpty();
     }
@@ -221,9 +221,9 @@ class AccountIT extends IntegrationTest {
     void accountChangesNeedAnAccountNotAGuestPass() {
         Device phone = logIn(EMAIL, PASSWORD);
         Map<String, Object> trip = Map.of("name", "Trip", "shareHours", 2, "chatEnabled", true);
-        String code = send(HttpMethod.POST, "/api/v1/trips", phone, trip).getBody().get("code").asText();
+        String code = send(HttpMethod.POST, "/api/v1/trips", phone, trip).getBody().get("code").asString();
         String guest = post("/api/v1/join/" + code, Map.of("displayName", "Sourav", "shareLocation", false))
-                .getBody().get("accessToken").asText();
+                .getBody().get("accessToken").asString();
         Device guestDevice = new Device(guest, "x=y");
 
         for (ResponseEntity<JsonNode> response : List.of(
@@ -248,13 +248,13 @@ class AccountIT extends IntegrationTest {
         ResponseEntity<JsonNode> offPalette = send(HttpMethod.PATCH, "/api/v1/me", phone, Map.of("color", "#FFFFFF"));
         ResponseEntity<JsonNode> blank = send(HttpMethod.PATCH, "/api/v1/me", phone, Map.of("name", "   "));
 
-        assertThat(renamed.getBody().get("name").asText()).isEqualTo("Priya S");
-        assertThat(recoloured.getBody().get("color").asText()).isEqualTo("#534AB7");
-        assertThat(recoloured.getBody().get("name").asText()).isEqualTo("Priya S");
+        assertThat(renamed.getBody().get("name").asString()).isEqualTo("Priya S");
+        assertThat(recoloured.getBody().get("color").asString()).isEqualTo("#534AB7");
+        assertThat(recoloured.getBody().get("name").asString()).isEqualTo("Priya S");
         assertThat(offPalette.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(offPalette.getBody().get("errors").get(0).get("field").asText()).isEqualTo("color");
+        assertThat(offPalette.getBody().get("errors").get(0).get("field").asString()).isEqualTo("color");
         assertThat(blank.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(get("/api/v1/me", phone.accessToken()).getBody().get("color").asText()).isEqualTo("#534AB7");
+        assertThat(get("/api/v1/me", phone.accessToken()).getBody().get("color").asString()).isEqualTo("#534AB7");
     }
 
     @Test
@@ -264,18 +264,18 @@ class AccountIT extends IntegrationTest {
         JsonNode colors = get("/api/v1/me/colors", phone.accessToken()).getBody();
 
         assertThat(colors).hasSize(5);
-        colors.forEach(color -> assertThat(color.asText()).matches("#[0-9A-F]{6}"));
+        colors.forEach(color -> assertThat(color.asString()).matches("#[0-9A-F]{6}"));
     }
 
     @Test
     void aNewNameIsUsedForTripsFromNowOnButNotRewrittenOnPastOnes() {
         Device phone = logIn(EMAIL, PASSWORD);
         Map<String, Object> trip = Map.of("name", "Before", "shareHours", 2, "chatEnabled", true);
-        String before = send(HttpMethod.POST, "/api/v1/trips", phone, trip).getBody().get("id").asText();
+        String before = send(HttpMethod.POST, "/api/v1/trips", phone, trip).getBody().get("id").asString();
 
         send(HttpMethod.PATCH, "/api/v1/me", phone, Map.of("name", "Priya S"));
         String after = send(HttpMethod.POST, "/api/v1/trips", phone, Map.of("name", "After", "shareHours", 2,
-                "chatEnabled", true)).getBody().get("id").asText();
+                "chatEnabled", true)).getBody().get("id").asString();
 
         assertThat(jdbc.queryForObject("SELECT display_name FROM trip_members WHERE trip_id = ?::uuid",
                 String.class, before)).isEqualTo("Priya");

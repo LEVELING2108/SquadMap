@@ -1,7 +1,7 @@
 package com.squadmap.notify.push;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.squadmap.FakePushService;
 import com.squadmap.IntegrationTest;
 import com.squadmap.trip.service.TripLifecycleService;
@@ -62,7 +62,7 @@ class PushIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = get(PUSH + "/key", priya);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        byte[] key = EcKeys.unbase64(response.getBody().get("publicKey").asText());
+        byte[] key = EcKeys.unbase64(response.getBody().get("publicKey").asString());
         assertThat(key).hasSize(65);
         assertThat(key[0]).isEqualTo((byte) 4);
     }
@@ -90,11 +90,11 @@ class PushIT extends IntegrationTest {
         assertSignedForThisServer(message.headers().get("authorization"), priya);
 
         JsonNode body = json.readTree(phone.read(message.body()));
-        assertThat(body.get("kind").asText()).isEqualTo("member_joined");
-        assertThat(body.get("tripId").asText()).isEqualTo(trip.get("id").asText());
-        assertThat(body.get("tripName").asText()).isEqualTo("Saturday at Phoenix");
-        assertThat(body.get("actorName").asText()).isEqualTo("Aman");
-        assertThat(body.get("alertId").asText()).isNotBlank();
+        assertThat(body.get("kind").asString()).isEqualTo("member_joined");
+        assertThat(body.get("tripId").asString()).isEqualTo(trip.get("id").asString());
+        assertThat(body.get("tripName").asString()).isEqualTo("Saturday at Phoenix");
+        assertThat(body.get("actorName").asString()).isEqualTo("Aman");
+        assertThat(body.get("alertId").asString()).isNotBlank();
         // Never where anyone is.
         assertThat(body.toString()).doesNotContain("lat").doesNotContain("lng");
     }
@@ -159,7 +159,7 @@ class PushIT extends IntegrationTest {
         subscribe(priya, new Device("priya-phone"));
         JsonNode trip = createTrip(priya, "Dinner");
         jdbc.update("UPDATE trips SET expires_at = now() + interval '5 minutes' WHERE id = ?::uuid",
-                trip.get("id").asText());
+                trip.get("id").asString());
 
         lifecycle.warnEndingSoon();
 
@@ -174,11 +174,11 @@ class PushIT extends IntegrationTest {
         JsonNode trip = createTrip(priya, "Dinner");
         join(aman, trip);
 
-        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asText() + "/end", priya, Map.of());
+        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asString() + "/end", priya, Map.of());
 
         FakePushService.Received message = pushService.await(1, WAIT).get(0);
         assertThat(message.path()).isEqualTo("/push/aman-phone");
-        assertThat(json.readTree(amansPhone.read(message.body())).get("kind").asText()).isEqualTo("trip_ended");
+        assertThat(json.readTree(amansPhone.read(message.body())).get("kind").asString()).isEqualTo("trip_ended");
     }
 
     @Test
@@ -281,7 +281,7 @@ class PushIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = send(HttpMethod.POST, PUSH + "/subscribe", priya, body);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("VALIDATION_FAILED");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("VALIDATION_FAILED");
         assertThat(devices()).isZero();
     }
 
@@ -309,8 +309,8 @@ class PushIT extends IntegrationTest {
     @Test
     void guestsCannotSubscribe() {
         JsonNode trip = createTrip(priya, "Dinner");
-        String guest = send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asText(), null,
-                Map.of("displayName", "Rohan", "shareLocation", false)).getBody().get("accessToken").asText();
+        String guest = send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asString(), null,
+                Map.of("displayName", "Rohan", "shareLocation", false)).getBody().get("accessToken").asString();
 
         ResponseEntity<JsonNode> response = subscribe(guest, new Device("guest-phone"));
 
@@ -397,13 +397,13 @@ class PushIT extends IntegrationTest {
         assertThat(authorization).startsWith("vapid t=");
         String jwt = authorization.substring("vapid t=".length(), authorization.indexOf(", k="));
         String k = authorization.substring(authorization.indexOf(", k=") + 4);
-        assertThat(k).isEqualTo(get(PUSH + "/key", token).getBody().get("publicKey").asText());
+        assertThat(k).isEqualTo(get(PUSH + "/key", token).getBody().get("publicKey").asString());
 
         String[] parts = jwt.split("\\.");
         JsonNode claims = json.readTree(EcKeys.unbase64(parts[1]));
-        assertThat(claims.get("aud").asText()).isEqualTo(pushService.endpoint("x").replaceAll("/push/x$", ""));
+        assertThat(claims.get("aud").asString()).isEqualTo(pushService.endpoint("x").replaceAll("/push/x$", ""));
         assertThat(claims.get("exp").asLong()).isGreaterThan(System.currentTimeMillis() / 1000);
-        assertThat(claims.get("sub").asText()).startsWith("mailto:");
+        assertThat(claims.get("sub").asString()).startsWith("mailto:");
 
         Signature verifier = Signature.getInstance("SHA256withECDSAinP1363Format");
         verifier.initVerify(EcKeys.publicKey(EcKeys.unbase64(k)));
@@ -433,7 +433,7 @@ class PushIT extends IntegrationTest {
 
     private String signUpAs(String name, String email) {
         return post("/api/v1/auth/signup", Map.of("name", name, "email", email,
-                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asText();
+                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asString();
     }
 
     private JsonNode createTrip(String token, String name) {
@@ -442,11 +442,11 @@ class PushIT extends IntegrationTest {
     }
 
     private void join(String token, JsonNode trip) {
-        send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asText(), token, Map.of("shareLocation", false));
+        send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asString(), token, Map.of("shareLocation", false));
     }
 
     private void leave(String token, JsonNode trip) {
-        send(HttpMethod.DELETE, "/api/v1/trips/" + trip.get("id").asText() + "/members/me", token, null);
+        send(HttpMethod.DELETE, "/api/v1/trips/" + trip.get("id").asString() + "/members/me", token, null);
     }
 
     private ResponseEntity<JsonNode> send(HttpMethod method, String path, String token, Object body) {

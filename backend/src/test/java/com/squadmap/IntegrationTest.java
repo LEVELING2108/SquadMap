@@ -1,11 +1,12 @@
 package com.squadmap;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.data.redis.connection.RedisConnection;
@@ -42,6 +43,7 @@ import java.util.Map;
                 "squadmap.push.allow-http=true",
                 "squadmap.push.timeout=2s"
         })
+@AutoConfigureTestRestTemplate
 @Import(TestcontainersConfig.class)
 public abstract class IntegrationTest {
 

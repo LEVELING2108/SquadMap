@@ -1,6 +1,6 @@
 package com.squadmap.location;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import com.squadmap.trip.service.TripLifecycleService;
 import org.junit.jupiter.api.AfterEach;
@@ -55,11 +55,11 @@ class LiveLocationIT extends IntegrationTest {
         host = signUp("Priya", "priya@example.com");
         JsonNode trip = send(HttpMethod.POST, "/api/v1/trips", host,
                 Map.of("name", "Saturday at Phoenix", "shareHours", 2, "chatEnabled", true)).getBody();
-        tripId = trip.get("id").asText();
-        code = trip.get("code").asText();
+        tripId = trip.get("id").asString();
+        code = trip.get("code").asString();
         JsonNode joined = join("Aman", true);
-        guest = joined.get("accessToken").asText();
-        guestMemberId = joined.get("memberId").asText();
+        guest = joined.get("accessToken").asString();
+        guestMemberId = joined.get("memberId").asString();
     }
 
     @AfterEach
@@ -82,7 +82,7 @@ class LiveLocationIT extends IntegrationTest {
 
         JsonNode seen = priya.next(locations(), WAIT_MS);
         assertThat(seen).isNotNull();
-        assertThat(seen.get("memberId").asText()).isEqualTo(guestMemberId);
+        assertThat(seen.get("memberId").asString()).isEqualTo(guestMemberId);
         assertThat(seen.get("lat").asDouble()).isEqualTo(18.5679);
         assertThat(seen.get("lng").asDouble()).isEqualTo(73.9143);
         assertThat(seen.get("acc").asDouble()).isEqualTo(12);
@@ -99,17 +99,17 @@ class LiveLocationIT extends IntegrationTest {
         assertThat(members).hasSize(2);
         JsonNode priya = members.get(0);
         JsonNode aman = members.get(1);
-        assertThat(priya.get("displayName").asText()).isEqualTo("Priya");
+        assertThat(priya.get("displayName").asString()).isEqualTo("Priya");
         assertThat(priya.get("you").asBoolean()).isTrue();
-        assertThat(priya.get("role").asText()).isEqualTo("host");
+        assertThat(priya.get("role").asString()).isEqualTo("host");
         // The host never agreed to share, so has no spot yet.
         assertThat(priya.get("sharing").asBoolean()).isFalse();
         assertThat(priya.get("location").isNull()).isTrue();
-        assertThat(aman.get("memberId").asText()).isEqualTo(guestMemberId);
+        assertThat(aman.get("memberId").asString()).isEqualTo(guestMemberId);
         assertThat(aman.get("you").asBoolean()).isFalse();
         assertThat(aman.get("sharing").asBoolean()).isTrue();
         assertThat(aman.get("location").get("lat").asDouble()).isEqualTo(18.5679);
-        assertThat(aman.get("color").asText()).startsWith("#");
+        assertThat(aman.get("color").asString()).startsWith("#");
     }
 
     @Test
@@ -127,7 +127,7 @@ class LiveLocationIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = get("/api/v1/trips/" + tripId + "/members", stranger);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("TRIP_NOT_FOUND");
+        assertThat(response.getBody().get("code").asString()).isEqualTo("TRIP_NOT_FOUND");
     }
 
     @Test
@@ -170,7 +170,7 @@ class LiveLocationIT extends IntegrationTest {
     void aGuestCannotListenToAnotherTrip() throws Exception {
         String otherHost = signUp("Rohan", "rohan@example.com");
         String otherTrip = send(HttpMethod.POST, "/api/v1/trips", otherHost,
-                Map.of("name", "Other trip", "shareHours", 1, "chatEnabled", false)).getBody().get("id").asText();
+                Map.of("name", "Other trip", "shareHours", 1, "chatEnabled", false)).getBody().get("id").asString();
         LiveClient aman = live(guest);
 
         aman.subscribe("/topic/trip." + otherTrip + ".locations");
@@ -210,7 +210,7 @@ class LiveLocationIT extends IntegrationTest {
         priya.send("/app/trip." + tripId + ".loc", reading(18.5679, 73.9143, 12));
 
         JsonNode error = priya.next("/user/queue/errors", WAIT_MS);
-        assertThat(error.get("code").asText()).isEqualTo("NOT_SHARING");
+        assertThat(error.get("code").asString()).isEqualTo("NOT_SHARING");
         assertThat(priya.next(locations(), 500)).isNull();
         assertThat(priya.connected()).isTrue();
     }
@@ -226,8 +226,8 @@ class LiveLocationIT extends IntegrationTest {
         assertThat(startSharing(host).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
 
         JsonNode event = aman.next(events(), WAIT_MS);
-        assertThat(event.get("type").asText()).isEqualTo("SHARING_STARTED");
-        assertThat(event.get("displayName").asText()).isEqualTo("Priya");
+        assertThat(event.get("type").asString()).isEqualTo("SHARING_STARTED");
+        assertThat(event.get("displayName").asString()).isEqualTo("Priya");
         assertThat(aman.next(events(), 500)).isNull();
         assertThat(publish(host, reading(18.56, 73.91, 10)).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM consent_log WHERE withdrawn_at IS NULL", Integer.class))
@@ -236,11 +236,11 @@ class LiveLocationIT extends IntegrationTest {
 
     @Test
     void someoneWhoSaidNotNowCannotSendUntilTheyShare() {
-        String rohan = join("Rohan", false).get("accessToken").asText();
+        String rohan = join("Rohan", false).get("accessToken").asString();
 
         ResponseEntity<JsonNode> refused = publish(rohan, reading(18.5679, 73.9143, 12));
         assertThat(refused.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(refused.getBody().get("code").asText()).isEqualTo("NOT_SHARING");
+        assertThat(refused.getBody().get("code").asString()).isEqualTo("NOT_SHARING");
 
         startSharing(rohan);
 
@@ -253,8 +253,8 @@ class LiveLocationIT extends IntegrationTest {
     void roughReadingsAreRefused() {
         ResponseEntity<JsonNode> response = publish(guest, reading(18.5679, 73.9143, 450));
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(response.getBody().get("code").asText()).isEqualTo("LOCATION_REJECTED");
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(response.getBody().get("code").asString()).isEqualTo("LOCATION_REJECTED");
     }
 
     @Test
@@ -264,8 +264,8 @@ class LiveLocationIT extends IntegrationTest {
         Map<String, Object> old = reading(18.5679, 73.9143, 10);
         old.put("ts", Instant.now().minusSeconds(600).toString());
 
-        assertThat(publish(guest, future).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(publish(guest, old).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(publish(guest, future).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(publish(guest, old).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
     }
 
     @Test
@@ -283,8 +283,8 @@ class LiveLocationIT extends IntegrationTest {
         // Mumbai, two seconds later.
         ResponseEntity<JsonNode> response = publish(guest, reading(19.0760, 72.8777, 10));
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(response.getBody().get("detail").asText()).contains("too far");
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(response.getBody().get("detail").asString()).contains("too far");
     }
 
     @Test
@@ -308,7 +308,7 @@ class LiveLocationIT extends IntegrationTest {
         ResponseEntity<JsonNode> third = publish(guest, reading(18.5681, 73.9143, 10));
 
         assertThat(third.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
-        assertThat(third.getBody().get("code").asText()).isEqualTo("RATE_LIMITED");
+        assertThat(third.getBody().get("code").asString()).isEqualTo("RATE_LIMITED");
     }
 
     @Test
@@ -320,7 +320,7 @@ class LiveLocationIT extends IntegrationTest {
         aman.send("/app/trip." + tripId + ".loc", reading(18.5679, 73.9143, 450));
 
         JsonNode error = aman.next("/user/queue/errors", WAIT_MS);
-        assertThat(error.get("code").asText()).isEqualTo("LOCATION_REJECTED");
+        assertThat(error.get("code").asString()).isEqualTo("LOCATION_REJECTED");
         assertThat(aman.connected()).isTrue();
     }
 
@@ -335,7 +335,7 @@ class LiveLocationIT extends IntegrationTest {
 
         send(HttpMethod.POST, "/api/v1/trips/" + tripId + "/end", host, null);
 
-        assertThat(aman.next(events(), WAIT_MS).get("type").asText()).isEqualTo("TRIP_ENDED");
+        assertThat(aman.next(events(), WAIT_MS).get("type").asString()).isEqualTo("TRIP_ENDED");
         assertThat(redis.hasKey("trip:" + tripId + ":loc:" + guestMemberId)).isFalse();
         assertThat(publish(guest, reading(18.5679, 73.9143, 10)).getStatusCode()).isEqualTo(HttpStatus.GONE);
     }
@@ -360,7 +360,7 @@ class LiveLocationIT extends IntegrationTest {
 
         lifecycle.expireDueTrips();
 
-        assertThat(aman.next(events(), WAIT_MS).get("type").asText()).isEqualTo("TRIP_ENDED");
+        assertThat(aman.next(events(), WAIT_MS).get("type").asString()).isEqualTo("TRIP_ENDED");
         assertThat(redis.hasKey("trip:" + tripId + ":loc:" + guestMemberId)).isFalse();
     }
 
@@ -374,8 +374,8 @@ class LiveLocationIT extends IntegrationTest {
         send(HttpMethod.DELETE, "/api/v1/trips/" + tripId + "/members/me", guest, null);
 
         JsonNode event = priya.next(events(), WAIT_MS);
-        assertThat(event.get("type").asText()).isEqualTo("MEMBER_LEFT");
-        assertThat(event.get("memberId").asText()).isEqualTo(guestMemberId);
+        assertThat(event.get("type").asString()).isEqualTo("MEMBER_LEFT");
+        assertThat(event.get("memberId").asString()).isEqualTo(guestMemberId);
         assertThat(redis.hasKey("trip:" + tripId + ":loc:" + guestMemberId)).isFalse();
     }
 
@@ -389,10 +389,10 @@ class LiveLocationIT extends IntegrationTest {
         send(HttpMethod.POST, "/api/v1/trips/" + tripId + "/extend", host, Map.of("minutes", 30));
 
         JsonNode joined = priya.next(events(), WAIT_MS);
-        assertThat(joined.get("type").asText()).isEqualTo("MEMBER_JOINED");
-        assertThat(joined.get("displayName").asText()).isEqualTo("Rohan");
+        assertThat(joined.get("type").asString()).isEqualTo("MEMBER_JOINED");
+        assertThat(joined.get("displayName").asString()).isEqualTo("Rohan");
         JsonNode extended = priya.next(events(), WAIT_MS);
-        assertThat(extended.get("type").asText()).isEqualTo("TRIP_EXTENDED");
+        assertThat(extended.get("type").asString()).isEqualTo("TRIP_EXTENDED");
         assertThat(extended.has("expiresAt")).isTrue();
     }
 
@@ -436,7 +436,7 @@ class LiveLocationIT extends IntegrationTest {
 
     private String signUp(String name, String email) {
         return post("/api/v1/auth/signup", Map.of("name", name, "email", email,
-                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asText();
+                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asString();
     }
 
     private ResponseEntity<JsonNode> send(HttpMethod method, String path, String token, Object body) {

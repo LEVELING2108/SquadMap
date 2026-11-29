@@ -1,6 +1,6 @@
 package com.squadmap.user;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.squadmap.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,7 +36,7 @@ class ProfileIT extends IntegrationTest {
 
     private String signUpAs(String name, String email) {
         return post("/api/v1/auth/signup", Map.of("name", name, "email", email,
-                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asText();
+                "password", "correct horse battery", "acceptedTerms", true)).getBody().get("accessToken").asString();
     }
 
     private ResponseEntity<JsonNode> send(HttpMethod method, String path, String token, Object body) {
@@ -57,16 +57,16 @@ class ProfileIT extends IntegrationTest {
     }
 
     private void join(String token, JsonNode trip) {
-        send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asText(), token, Map.of("shareLocation", false));
+        send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asString(), token, Map.of("shareLocation", false));
     }
 
     private void joinAsGuest(String name, JsonNode trip) {
-        send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asText(), null,
+        send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asString(), null,
                 Map.of("displayName", name, "shareLocation", false));
     }
 
     private void end(String token, JsonNode trip) {
-        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asText() + "/end", token, null);
+        send(HttpMethod.POST, "/api/v1/trips/" + trip.get("id").asString() + "/end", token, null);
     }
 
     // --- settings ---
@@ -76,12 +76,12 @@ class ProfileIT extends IntegrationTest {
         JsonNode settings = get(SETTINGS, priya).getBody();
 
         assertThat(settings.get("darkMap").asBoolean()).isFalse();
-        assertThat(settings.get("distanceUnit").asText()).isEqualTo("km");
+        assertThat(settings.get("distanceUnit").asString()).isEqualTo("km");
         assertThat(settings.get("defaultShareHours").asInt()).isEqualTo(4);
-        assertThat(settings.get("mapStyle").asText()).isEqualTo("streets");
+        assertThat(settings.get("mapStyle").asString()).isEqualTo("streets");
         assertThat(settings.get("chatDefault").asBoolean()).isTrue();
         assertThat(settings.get("reduceMotion").asBoolean()).isFalse();
-        assertThat(settings.get("timeFormat").asText()).isEqualTo("12h");
+        assertThat(settings.get("timeFormat").asString()).isEqualTo("12h");
     }
 
     @Test
@@ -91,10 +91,10 @@ class ProfileIT extends IntegrationTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode settings = get(SETTINGS, priya).getBody();
-        assertThat(settings.get("mapStyle").asText()).isEqualTo("outdoors");
+        assertThat(settings.get("mapStyle").asString()).isEqualTo("outdoors");
         assertThat(settings.get("chatDefault").asBoolean()).isFalse();
         assertThat(settings.get("reduceMotion").asBoolean()).isTrue();
-        assertThat(settings.get("timeFormat").asText()).isEqualTo("24h");
+        assertThat(settings.get("timeFormat").asString()).isEqualTo("24h");
         assertThat(send(HttpMethod.PATCH, SETTINGS, priya, Map.of("mapStyle", "watercolor")).getStatusCode())
                 .isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(send(HttpMethod.PATCH, SETTINGS, priya, Map.of("timeFormat", "36h")).getStatusCode())
@@ -109,7 +109,7 @@ class ProfileIT extends IntegrationTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody().get("darkMap").asBoolean()).isTrue();
-        assertThat(response.getBody().get("distanceUnit").asText()).isEqualTo("mi");
+        assertThat(response.getBody().get("distanceUnit").asString()).isEqualTo("mi");
         assertThat(response.getBody().get("defaultShareHours").asInt()).isEqualTo(2);
         assertThat(get(SETTINGS, priya).getBody()).isEqualTo(response.getBody());
     }
@@ -135,7 +135,7 @@ class ProfileIT extends IntegrationTest {
 
         JsonNode settings = get(SETTINGS, priya).getBody();
         assertThat(settings.get("darkMap").asBoolean()).isTrue();
-        assertThat(settings.get("distanceUnit").asText()).isEqualTo("mi");
+        assertThat(settings.get("distanceUnit").asString()).isEqualTo("mi");
         assertThat(settings.get("defaultShareHours").asInt()).isEqualTo(8);
     }
 
@@ -155,9 +155,9 @@ class ProfileIT extends IntegrationTest {
         ResponseEntity<JsonNode> unknown = send(HttpMethod.PATCH, SETTINGS, priya, Map.of("showSpeed", true));
 
         assertThat(hours.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(hours.getBody().get("errors").get(0).get("field").asText()).isEqualTo("defaultShareHours");
+        assertThat(hours.getBody().get("errors").get(0).get("field").asString()).isEqualTo("defaultShareHours");
         assertThat(unit.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(unit.getBody().get("errors").get(0).get("field").asText()).isEqualTo("distanceUnit");
+        assertThat(unit.getBody().get("errors").get(0).get("field").asString()).isEqualTo("distanceUnit");
         assertThat(unknown.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(get(SETTINGS, priya).getBody().get("darkMap").asBoolean()).isFalse();
     }
@@ -171,7 +171,7 @@ class ProfileIT extends IntegrationTest {
         send(HttpMethod.PATCH, SETTINGS, priya, Map.of("darkMap", true));
 
         assertThat(settings.get("darkMap").asBoolean()).isFalse();
-        assertThat(settings.get("distanceUnit").asText()).isEqualTo("km");
+        assertThat(settings.get("distanceUnit").asString()).isEqualTo("km");
         assertThat(settings.get("defaultShareHours").asInt()).isEqualTo(4);
         assertThat(jdbc.queryForObject("SELECT settings->>'futureSetting' FROM users WHERE email = 'priya@example.com'",
                 String.class)).isEqualTo("7");
@@ -187,7 +187,7 @@ class ProfileIT extends IntegrationTest {
         JsonNode first = createTrip(priya);
         join(aman, first);
         joinAsGuest("Sourav", first);
-        send(HttpMethod.DELETE, "/api/v1/trips/" + first.get("id").asText() + "/members/me", aman, null);
+        send(HttpMethod.DELETE, "/api/v1/trips/" + first.get("id").asString() + "/members/me", aman, null);
         end(priya, first);
 
         // Aman again (counted once), a guest with the same name in another case (once), and Rohan.
@@ -217,8 +217,8 @@ class ProfileIT extends IntegrationTest {
     @Test
     void settingsAndStatsNeedAnAccount() {
         JsonNode trip = createTrip(priya);
-        String guest = send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asText(), null,
-                Map.of("displayName", "Sourav", "shareLocation", false)).getBody().get("accessToken").asText();
+        String guest = send(HttpMethod.POST, "/api/v1/join/" + trip.get("code").asString(), null,
+                Map.of("displayName", "Sourav", "shareLocation", false)).getBody().get("accessToken").asString();
 
         assertThat(get(SETTINGS, null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(get(SETTINGS, guest).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);

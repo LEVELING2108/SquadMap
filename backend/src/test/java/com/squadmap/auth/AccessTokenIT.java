@@ -1,6 +1,6 @@
 package com.squadmap.auth;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.squadmap.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,8 +44,8 @@ class AccessTokenIT extends IntegrationTest {
         JsonNode body = post("/api/v1/auth/signup", Map.of(
                 "name", "Priya", "email", "priya@example.com",
                 "password", "correct horse battery", "acceptedTerms", true)).getBody();
-        userId = body.get("user").get("id").asText();
-        accessToken = body.get("accessToken").asText();
+        userId = body.get("user").get("id").asString();
+        accessToken = body.get("accessToken").asString();
     }
 
     private String token(JwtEncoder with, Consumer<JwtClaimsSet.Builder> customise) {
@@ -64,7 +64,7 @@ class AccessTokenIT extends IntegrationTest {
     private void assertRejected(String bearer, HttpStatus status, String code) {
         ResponseEntity<JsonNode> response = get(ME, bearer);
         assertThat(response.getStatusCode()).isEqualTo(status);
-        assertThat(response.getBody().get("code").asText()).isEqualTo(code);
+        assertThat(response.getBody().get("code").asString()).isEqualTo(code);
     }
 
     @Test
@@ -72,8 +72,8 @@ class AccessTokenIT extends IntegrationTest {
         ResponseEntity<JsonNode> response = get(ME, accessToken);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody().get("id").asText()).isEqualTo(userId);
-        assertThat(response.getBody().get("email").asText()).isEqualTo("priya@example.com");
+        assertThat(response.getBody().get("id").asString()).isEqualTo(userId);
+        assertThat(response.getBody().get("email").asString()).isEqualTo("priya@example.com");
         assertThat(response.getBody().has("passwordHash")).isFalse();
     }
 
