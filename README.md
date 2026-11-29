@@ -30,7 +30,7 @@ app running locally with made-up people and locations. Waits are cut and the dri
 
 To record it again after a design change, with the app running: `node scripts/record-demo.mjs` in `frontend`.
 
-> Status: version 0.7.0, not deployed yet. Accounts, trips, invites, the live map with ETAs, trip chat, the
+> Status: version 0.8.0, not deployed yet. Accounts, trips, invites, the live map with ETAs, trip chat, the
 > trip menu, the installable app (PWA), the Light, Dark and Atlas themes, trip summaries, privacy controls
 > and the Terms and Privacy Policy work locally; see [Run it locally](#run-it-locally) to try it. Push
 > notifications are sent and received but still to be checked on a device.

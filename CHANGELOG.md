@@ -6,6 +6,11 @@ All notable changes to SquadMap are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-29
+
+A newer foundation: the backend runs on Java 25 and Spring Boot 4.1. Nothing changes for people using the
+app; the API is the same.
+
 ### Changed
 
 - The backend builds and runs on Java 25 (the current long-term support release) instead of Java 21,
@@ -21,6 +26,15 @@ All notable changes to SquadMap are recorded here. The format follows
 
 - The two Spring MVC issues the dependency scan used to pass over (Server-Sent Events with view fragments,
   and XsltView paths) are fixed by Spring 7, so the scan now has no exceptions at all.
+
+### Known issues
+
+- Push notifications reach the browser (the server sends them and Chrome receives them) but haven't been
+  seen on screen yet in a local test; to be checked again once deployed.
+- The Terms and Privacy Policy haven't had a legal review.
+- The link preview image (og:image) comes with the real domain.
+- Jackson 2 is still in the backend, used only by the API docs library (Springdoc), which has no Jackson 3
+  version yet. The docs pages are off in production.
 
 ## [0.7.0] - 2026-11-28
 
@@ -389,7 +403,8 @@ Project foundations. No user-facing features yet.
 - Continuous integration: backend tests, frontend lint, type-check, unit tests and build, browser
   tests, a secret scan, and a guard that only lets `research` merge into `main`.
 
-[Unreleased]: https://github.com/LEVELING2108/SquadMap/compare/v0.7.0...research
+[Unreleased]: https://github.com/LEVELING2108/SquadMap/compare/v0.8.0...research
+[0.8.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.4.0...v0.5.0
