@@ -6,6 +6,12 @@ All notable changes to SquadMap are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The backend stays on Spring Boot 4.1 until after the first deployment. Dependabot still proposes 4.1
+  patch releases (security and bug fixes) but not the move to 4.2, which passed every check and will be
+  made by hand later, with the test client that 4.2 deprecates replaced at the same time.
+
 ## [0.9.0] - 2026-11-30
 
 SquadMap gets a public landing page, built from real screens of the app. Nothing changes inside the app
