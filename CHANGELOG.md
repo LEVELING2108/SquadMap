@@ -6,6 +6,15 @@ All notable changes to SquadMap are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A landing page in `landing/`: what SquadMap does, how a trip works, the live map, privacy and install
+  steps, shown with real screens from the app. It follows the visitor's light or dark setting, with a
+  switch; a "Have a trip code?" box opens the join screen with the code filled in; and on phones a "Start
+  a trip" button stays at the bottom of the screen. It is a static page with its own fonts and no
+  third-party requests. `frontend/scripts/capture-landing.mjs` takes the screens again after a design
+  change, and `npm run e2e:landing` checks the page in CI.
+
 ## [0.8.0] - 2026-11-29
 
 A newer foundation: the backend runs on Java 25 and Spring Boot 4.1. Nothing changes for people using the

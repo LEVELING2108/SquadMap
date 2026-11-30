@@ -23,9 +23,11 @@
     "playwright.config.ts",
     "playwright.journey.config.ts",
     "playwright.csp.config.ts",
+    "playwright.landing.config.ts",
     "eslint.config.js",
     "e2e",
     "e2e-journey",
-    "e2e-csp"
+    "e2e-csp",
+    "e2e-landing"
   ]
 }

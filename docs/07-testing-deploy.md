@@ -89,6 +89,27 @@ TLS via Let's Encrypt (certbot), HTTP to HTTPS redirect, HSTS (6 months, then 1 
 | AWS (ECS Fargate + RDS + ElastiCache + ALB) | Scale and compliance | More setup, higher cost. India region (ap-south-1) helps data residency |
 Recommendation for launch: a VPS in India or Singapore with managed Postgres and Redis, two app containers, Cloudflare in front for DNS and DDoS protection.
 
+## Landing page
+
+`landing/` is the public page that explains SquadMap and sends people to the app. It is a static site of its
+own: `index.html`, `styles.css`, `theme.js` (picks light or dark before the page paints) and `main.js`, with
+the fonts (Plus Jakarta Sans and DM Mono, SIL Open Font License) and the app screens next to them. No build
+step, no inline scripts or styles, and nothing loads from another site.
+
+- **Where it sends people:** the `app-url` meta tag in `landing/index.html`. "Start a trip" opens the app,
+  and the "Have a trip code?" box opens `<app-url>/join/<CODE>`. Set it to the app's address when deploying.
+- **Screens:** `landing/screens/` holds real captures of the app, each in light and dark. After a design
+  change, refresh them with the stack running (`make up`, `make backend`, `make frontend`):
+  `node scripts/capture-landing.mjs` in `frontend`. It runs one trip per theme (three phones, routes from
+  Mapbox, so `MAPBOX_SERVER_TOKEN` must be set), creates throwaway accounts and trips in the local database
+  only, and ends each trip. The footer credits Mapbox and OpenStreetMap for the maps in the screens; keep it.
+- **Tests:** `npm run e2e:landing` in `frontend` (also in CI) serves the page and checks it at phone and
+  desktop width, in light and dark: no console errors, no failed or third-party requests, no sideways
+  scroll, no axe violations, and the code box, start links, theme button and questions work.
+- **Hosting:** any static host or the same Nginx, for example on the bare domain with the app on `app.`.
+  A policy of `default-src 'self'` covers it. **Verify:** the page loads with no console errors,
+  "Start a trip" opens the app, and a real trip code typed into the box opens its join screen.
+
 ## Observability
 - Metrics: active trips, connected sockets, location updates per second, broadcast latency, ETA cache hit rate, Directions calls per minute, JVM and DB pool stats.
 - Logs: JSON, request id, no PII and no coordinates. Ship to Loki or the host's log service.
@@ -139,6 +160,7 @@ Nightly `pg_dump` to object storage, 14 day retention, weekly restore test into 
 - [ ] Feature flags for risky features (push, Google sign-in) with a kill switch.
 - [ ] Push notifications checked on a real Android phone and an iPhone (installed to the Home Screen, iOS 16.4 or later), with the app closed.
 - [ ] Beta with 10 to 20 users for a week; collect feedback and crash reports.
+- [ ] Landing page deployed with its `app-url` set to the app's address, screens refreshed from the released app, and a link-preview image (og:image) added once the domain is known.
 
 ## After launch (v1.1 ideas)
 Capacitor wrapper for background tracking, SOS and share-my-ETA link, group stops and meet-up points, trip photos, multi-language (Hindi first), widgets, premium: longer duration and history.
