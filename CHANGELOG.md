@@ -6,6 +6,11 @@ All notable changes to SquadMap are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-30
+
+SquadMap gets a public landing page, built from real screens of the app. Nothing changes inside the app
+itself; its libraries are brought up to date.
+
 ### Added
 
 - A landing page in `landing/`: what SquadMap does, how a trip works, the live map, privacy and install
@@ -14,6 +19,12 @@ All notable changes to SquadMap are recorded here. The format follows
   a trip" button stays at the bottom of the screen. It is a static page with its own fonts and no
   third-party requests. `frontend/scripts/capture-landing.mjs` takes the screens again after a design
   change, and `npm run e2e:landing` checks the page in CI.
+
+### Changed
+
+- Newer patch and minor releases of the web app's libraries: Vite 8.4, Mapbox GL JS 3.36, Sentry 11.19,
+  TanStack Query, React Router, Lucide icons, Vitest, typescript-eslint and the axe test helper. All
+  browser, journey and policy checks pass on them.
 
 ## [0.8.0] - 2026-11-29
 
@@ -412,7 +423,8 @@ Project foundations. No user-facing features yet.
 - Continuous integration: backend tests, frontend lint, type-check, unit tests and build, browser
   tests, a secret scan, and a guard that only lets `research` merge into `main`.
 
-[Unreleased]: https://github.com/LEVELING2108/SquadMap/compare/v0.8.0...research
+[Unreleased]: https://github.com/LEVELING2108/SquadMap/compare/v0.9.0...research
+[0.9.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.5.0...v0.6.0
