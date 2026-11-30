@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SquadMap: one live map for the whole group</title>
+    <meta
+      name="description"
+      content="Start a trip, send one link, and see everyone's ETA on one live map. Friends join without an account, and sharing stops when the trip ends."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <script src="theme.js"></script>
+    <!-- Where "Start a trip" and the join box send people. Set to the app's address when deploying. -->
+    <meta name="app-url" content="http://localhost:5480" />
+    <link
+      rel="preload"
+      href="fonts/plus-jakarta-sans-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="wrap nav">
+      <a class="logo" href="#top" aria-label="SquadMap home">
+        <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true">
+          <circle class="mark-bg" cx="32" cy="32" r="31" />
+          <path
+            class="mark-line"
+            d="M44 17 C 30 11, 16 20, 26 30 C 33 37, 46 34, 39 46 C 35 52, 24 51, 20 47"
+            fill="none"
+            stroke-width="5"
+            stroke-linecap="round"
+          />
+          <circle cx="44" cy="17" r="5" fill="#FF6B4A" />
+          <circle cx="20" cy="47" r="4.5" fill="#FFC857" />
+        </svg>
+        SquadMap
+      </a>
+      <div class="nav-right">
+        <nav class="nav-links" aria-label="Main">
+          <a class="route quiet" href="#how">How it works</a>
+          <a class="route quiet" href="#features">Features</a>
+          <a class="route quiet" href="#privacy">Privacy</a>
+          <a class="route quiet" href="#faq">Questions</a>
+        </nav>
+        <button class="icon-btn" id="themeBtn" type="button" aria-label="Dark theme" aria-pressed="false">
+          <svg
+            class="sun"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+            />
+          </svg>
+          <svg
+            class="moon"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" />
+          </svg>
+        </button>
+        <a class="btn btn-sm" data-app="/" href="#">Start a trip</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section id="top" class="wrap hero">
+        <div>
+          <h1 class="up">Know who’s 6&nbsp;minutes away</h1>
+          <p class="lede up d2">
+            Start a trip, send one link, and watch your friends close in on the same place, each with a live
+            ETA. Nobody needs an account to join.
+          </p>
+          <div class="actions up d3" id="heroActions">
+            <a class="btn" data-app="/" href="#">Start a trip</a>
+            <a class="route" href="#how">See how it works</a>
+          </div>
+          <form class="joinbox up d4" id="joinForm" novalidate>
+            <label for="code">Have a trip code?</label>
+            <div class="joinrow">
+              <input
+                id="code"
+                name="code"
+                inputmode="text"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                placeholder="K7QX2P9T"
+                aria-describedby="joinHint"
+              />
+              <button class="btn btn-quiet" type="submit">Join</button>
+            </div>
+            <p class="joinhint" id="joinHint" aria-live="polite">Opens the join screen. No account needed.</p>
+          </form>
+        </div>
+        <figure class="hero-phone flush up d3" id="heroPhone">
+          <div class="hero-visual">
+            <!-- Second screen, shown only on wide screens where there is room for it. -->
+            <div class="phone side">
+              <div class="glass">
+                <img
+                  class="lt"
+                  src="screens/eta-light.webp"
+                  alt="Who’s on the way: Aman, you and Rohan, sorted by who arrives first"
+                  width="390"
+                  height="844"
+                />
+                <img
+                  class="dk"
+                  src="screens/eta-dark.webp"
+                  alt="Who’s on the way: Aman, you and Rohan, sorted by who arrives first"
+                  width="390"
+                  height="844"
+                />
+              </div>
+            </div>
+            <div class="phone">
+              <div class="glass">
+                <img
+                  class="lt"
+                  src="screens/live-map-light.webp"
+                  alt="The live map: Aman, Rohan and you on the way to Phoenix Marketcity, each with their time to arrive"
+                  width="390"
+                  height="844"
+                  fetchpriority="high"
+                />
+                <img
+                  class="dk"
+                  src="screens/live-map-dark.webp"
+                  alt="The live map: Aman, Rohan and you on the way to Phoenix Marketcity, each with their time to arrive"
+                  width="390"
+                  height="844"
+                />
+                <img class="lt late" src="screens/live-map-late-light.webp" alt="" width="390" height="844" />
+                <img class="dk late" src="screens/live-map-late-dark.webp" alt="" width="390" height="844" />
+              </div>
+            </div>
+          </div>
+          <figcaption class="caption" id="heroCaption" aria-live="polite">
+            Monday at Phoenix Marketcity, live
+          </figcaption>
+        </figure>
+      </section>
+
+      <div class="wrap">
+        <div class="facts rv">
+          <div><b>10</b><span>people on one trip</span></div>
+          <div><b>2 s</b><span>between position updates</span></div>
+          <div><b>12 h</b><span>longest a trip can run</span></div>
+          <div><b>0</b><span>accounts needed to join</span></div>
+        </div>
+      </div>
+
+      <section id="how" class="wrap section">
+        <div class="rv mb-24">
+          <p class="eyebrow">How it works</p>
+          <h2 class="h2">From “where are you?” to everyone here</h2>
+        </div>
+        <div class="tour">
+          <div class="steps" id="steps">
+            <span class="trackline" aria-hidden="true"></span>
+            <span class="trackfill" id="trackfill" aria-hidden="true"></span>
+            <div class="step" data-shot="0">
+              <span class="dot" aria-hidden="true">1</span>
+              <h3>Start a trip</h3>
+              <p>
+                Name it, pick the place and choose how long to share: 1, 2, 4 or 8 hours. Chat can be on or
+                off.
+              </p>
+              <div class="inline-phone">
+                <div class="phone">
+                  <div class="glass">
+                    <img
+                      class="lt"
+                      loading="lazy"
+                      src="screens/new-trip-light.webp"
+                      alt="Plan your trip: name, destination, how long to share and chat"
+                      width="390"
+                      height="844"
+                    /><img
+                      class="dk"
+                      loading="lazy"
+                      src="screens/new-trip-dark.webp"
+                      alt="Plan your trip: name, destination, how long to share and chat"
+                      width="390"
+                      height="844"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="step" data-shot="1">
+              <span class="dot" aria-hidden="true">2</span>
+              <h3>Send the link</h3>
+              <p>
+                Every trip gets an 8-character code and a link. Share it from your phone, copy it or show the
+                QR code.
+              </p>
+              <div class="inline-phone">
+                <div class="phone">
+                  <div class="glass">
+                    <img
+                      class="lt"
+                      loading="lazy"
+                      src="screens/invite-light.webp"
+                      alt="Trip is live: the trip code with share, copy and QR code buttons"
+                      width="390"
+                      height="844"
+                    /><img
+                      class="dk"
+                      loading="lazy"
+                      src="screens/invite-dark.webp"
+                      alt="Trip is live: the trip code with share, copy and QR code buttons"
+                      width="390"
+                      height="844"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="step" data-shot="2">
+              <span class="dot" aria-hidden="true">3</span>
+              <h3>Friends join with a name</h3>
+              <p>
+                No sign-up and no app store. They type a name, decide whether to share their location, and
+                they’re on the map.
+              </p>
+              <div class="inline-phone">
+                <div class="phone">
+                  <div class="glass">
+                    <img
+                      class="lt"
+                      loading="lazy"
+                      src="screens/join-light.webp"
+                      alt="Join the trip: a name and the trip code, no account needed"
+                      width="390"
+                      height="844"
+                    /><img
+                      class="dk"
+                      loading="lazy"
+                      src="screens/join-dark.webp"
+                      alt="Join the trip: a name and the trip code, no account needed"
+                      width="390"
+                      height="844"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="step" data-shot="3">
+              <span class="dot" aria-hidden="true">4</span>
+              <h3>Watch everyone arrive</h3>
+              <p>
+                One map, a live ETA for each person sorted by who gets there first, and a stamp when you make
+                it.
+              </p>
+              <div class="inline-phone">
+                <div class="phone">
+                  <div class="glass">
+                    <img
+                      class="lt"
+                      loading="lazy"
+                      src="screens/arrived-light.webp"
+                      alt="You made it: the arrival stamp with distance, time and friends"
+                      width="390"
+                      height="844"
+                    /><img
+                      class="dk"
+                      loading="lazy"
+                      src="screens/arrived-dark.webp"
+                      alt="You made it: the arrival stamp with distance, time and friends"
+                      width="390"
+                      height="844"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="tour-phone" aria-hidden="true">
+            <div class="phone">
+              <div class="glass">
+                <div class="shot on">
+                  <img class="lt" src="screens/new-trip-light.webp" alt="" width="390" height="844" /><img
+                    class="dk"
+                    src="screens/new-trip-dark.webp"
+                    alt=""
+                    width="390"
+                    height="844"
+                  />
+                </div>
+                <div class="shot">
+                  <img
+                    class="lt"
+                    loading="lazy"
+                    src="screens/invite-light.webp"
+                    alt=""
+                    width="390"
+                    height="844"
+                  /><img
+                    class="dk"
+                    loading="lazy"
+                    src="screens/invite-dark.webp"
+                    alt=""
+                    width="390"
+                    height="844"
+                  />
+                </div>
+                <div class="shot">
+                  <img
+                    class="lt"
+                    loading="lazy"
+                    src="screens/join-light.webp"
+                    alt=""
+                    width="390"
+                    height="844"
+                  /><img
+                    class="dk"
+                    loading="lazy"
+                    src="screens/join-dark.webp"
+                    alt=""
+                    width="390"
+                    height="844"
+                  />
+                </div>
+                <div class="shot">
+                  <img
+                    class="lt"
+                    loading="lazy"
+                    src="screens/arrived-light.webp"
+                    alt=""
+                    width="390"
+                    height="844"
+                  /><img
+                    class="dk"
+                    loading="lazy"
+                    src="screens/arrived-dark.webp"
+                    alt=""
+                    width="390"
+                    height="844"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="night">
+        <div class="wrap section night-grid">
+          <div class="rv">
+            <p class="eyebrow">The live map</p>
+            <h2 class="h2">One map, everyone moving</h2>
+            <p class="lede mt-20">
+              Each person gets their own colour and route. The list says who arrives next, and anyone who
+              stops updating fades, so you can tell who has gone quiet from who is nearly there.
+            </p>
+            <div class="points">
+              <div>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" /></svg
+                ><span><b>Shared ETAs.</b> By car, bike or on foot, from real directions.</span>
+              </div>
+              <div>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z" /></svg
+                ><span><b>Trip chat.</b> Quick replies like “I’m here” and “Running late”.</span>
+              </div>
+              <div>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
+                  <circle cx="12" cy="9.5" r="2.5" /></svg
+                ><span><b>Arrivals.</b> Everyone sees when someone reaches the place.</span>
+              </div>
+            </div>
+          </div>
+          <div class="pair rv">
+            <div class="phone">
+              <div class="glass">
+                <img
+                  class="dk"
+                  loading="lazy"
+                  src="screens/eta-dark.webp"
+                  alt="Who’s on the way: Aman, you and Rohan, sorted by who arrives first"
+                  width="390"
+                  height="844"
+                />
+              </div>
+            </div>
+            <div class="phone">
+              <div class="glass">
+                <img
+                  class="dk"
+                  loading="lazy"
+                  src="screens/chat-dark.webp"
+                  alt="Trip chat: Meet at gate 2, Parking now 2 min, Running late"
+                  width="390"
+                  height="844"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="wrap section split">
+        <div>
+          <div class="sticky rv">
+            <p class="eyebrow">What’s inside</p>
+            <h2 class="h2">Built for the drive, not the dashboard</h2>
+          </div>
+        </div>
+        <div>
+          <div class="feature rv">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+            </svg>
+            <h3>Join without an account</h3>
+            <p>Open the link, type a name and you’re in. A guest pass works for that trip only.</p>
+          </div>
+          <div class="feature rv">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 6h18M3 12h12M3 18h6" />
+            </svg>
+            <h3>Shared ETAs</h3>
+            <p>Everyone sees how far away everyone else is, sorted by who arrives first.</p>
+          </div>
+          <div class="feature rv">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="13" r="8" />
+              <path d="M12 9v4l2 2M9 2h6" />
+            </svg>
+            <h3>Trips that end themselves</h3>
+            <p>
+              Sharing stops when time runs out. The host can extend it, up to 12 hours, or end it for
+              everyone.
+            </p>
+          </div>
+          <div class="feature rv">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z" />
+            </svg>
+            <h3>Quick replies</h3>
+            <p>
+              Tap “I’m here” or “Running late” instead of typing while you travel. Typing indicators and
+              unread counts included.
+            </p>
+          </div>
+          <div class="feature rv">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="6" y="5" width="4" height="14" rx="1" />
+              <rect x="14" y="5" width="4" height="14" rx="1" />
+            </svg>
+            <h3>Pause or leave in one tap</h3>
+            <p>Stop sharing whenever you want without ending the trip for anyone else.</p>
+          </div>
+          <div class="feature rv">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="6" y="2" width="12" height="20" rx="3" />
+              <path d="M11 18h2" />
+            </svg>
+            <h3>Installs like an app</h3>
+            <p>
+              Add it to your home screen from the browser. Light, dark and paper map styles, built for phones
+              first.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="privacy" class="privacy">
+        <div class="wrap section privacy-grid">
+          <div class="phone rv">
+            <div class="glass">
+              <img
+                class="lt"
+                loading="lazy"
+                src="screens/consent-light.webp"
+                alt="Share your live location? Only people with the trip link see you, sharing stops when the trip ends, your location isn’t kept afterwards"
+                width="390"
+                height="844"
+              /><img
+                class="dk"
+                loading="lazy"
+                src="screens/consent-dark.webp"
+                alt="Share your live location? Only people with the trip link see you, sharing stops when the trip ends, your location isn’t kept afterwards"
+                width="390"
+                height="844"
+              />
+            </div>
+          </div>
+          <div>
+            <p class="eyebrow">Privacy</p>
+            <h2 class="h2 rv">Your location is shared only when you say so</h2>
+            <div class="rules">
+              <div class="rule rv">
+                <h3>It asks before sharing</h3>
+                <p>
+                  A clear consent screen explains what sharing means. Choose “Not now” and you can still join
+                  and watch.
+                </p>
+              </div>
+              <div class="rule rv">
+                <h3>Only your trip sees you</h3>
+                <p>Your position goes to the people on that trip and nobody else.</p>
+              </div>
+              <div class="rule rv">
+                <h3>Live points expire fast</h3>
+                <p>
+                  Positions vanish after 10 minutes without an update and are cleared when the trip ends. Only
+                  a simple trip summary is kept.
+                </p>
+              </div>
+              <div class="rule rv">
+                <h3>Your data, your call</h3>
+                <p>Export your data or delete your account at any time.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="install" class="wrap section split">
+        <div class="rv">
+          <p class="eyebrow">Get it</p>
+          <h2 class="h2">Nothing to download, just add it</h2>
+          <p class="lede mt-20">
+            SquadMap installs from your browser in two taps and opens full screen like any app. Native Android
+            and iPhone apps are planned for later.
+          </p>
+        </div>
+        <div class="cards">
+          <div class="card rv">
+            <div class="mono">Android, Chrome</div>
+            <ol>
+              <li>Open your trip link</li>
+              <li>Tap the menu, then “Install app”</li>
+              <li>Open SquadMap from your home screen</li>
+            </ol>
+          </div>
+          <div class="card rv">
+            <div class="mono">iPhone, Safari</div>
+            <ol>
+              <li>Open your trip link</li>
+              <li>Tap Share, then “Add to Home Screen”</li>
+              <li>Open SquadMap from your home screen</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="wrap section split pt-0">
+        <div class="rv"><h2 class="h2">Before you set off</h2></div>
+        <div id="faqList"></div>
+      </section>
+
+      <section class="wrap section pt-0" id="closing">
+        <div class="closing">
+          <div class="rv">
+            <h2>Your next trip starts with one link</h2>
+            <div class="actions">
+              <a class="btn" data-app="/" href="#">Start a trip</a>
+              <a class="route" href="#code">Join with a code</a>
+            </div>
+          </div>
+          <div class="phone rv">
+            <div class="glass">
+              <img
+                class="lt"
+                loading="lazy"
+                src="screens/ended-light.webp"
+                alt="Trip complete: the trip summary and an Ended stamp"
+                width="390"
+                height="844"
+              /><img
+                class="dk"
+                loading="lazy"
+                src="screens/ended-dark.webp"
+                alt="Trip complete: the trip summary and an Ended stamp"
+                width="390"
+                height="844"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <div class="foot">
+          <span class="logo logo-sm">
+            <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true">
+              <circle class="mark-bg" cx="32" cy="32" r="31" />
+              <path
+                class="mark-line"
+                d="M44 17 C 30 11, 16 20, 26 30 C 33 37, 46 34, 39 46 C 35 52, 24 51, 20 47"
+                fill="none"
+                stroke-width="5"
+                stroke-linecap="round"
+              />
+              <circle cx="44" cy="17" r="5" fill="#FF6B4A" />
+              <circle cx="20" cy="47" r="4.5" fill="#FFC857" />
+            </svg>
+            SquadMap
+          </span>
+          <nav aria-label="Footer">
+            <a class="route quiet" href="#privacy">Privacy</a>
+            <a class="route quiet" href="#faq">Terms</a>
+            <a class="route quiet" href="#faq">Contact</a>
+          </nav>
+        </div>
+        <div class="fine">
+          <span>Screens from the app. Maps © Mapbox © OpenStreetMap</span>
+          <span>© 2026 SquadMap</span>
+        </div>
+      </div>
+    </footer>
+
+    <div class="dock" id="dock"><a class="btn" data-app="/" href="#">Start a trip</a></div>
+
+    <script src="main.js" defer></script>
+  </body>
+</html>
