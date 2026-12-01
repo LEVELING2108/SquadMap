@@ -14,6 +14,10 @@ All notable changes to SquadMap are recorded here. The format follows
 - The backend stays on Spring Boot 4.1 until after the first deployment. Dependabot still proposes 4.1
   patch releases (security and bug fixes) but not the move to 4.2, which passed every check and will be
   made by hand later, with the test client that 4.2 deprecates replaced at the same time.
+- The planning documents (roadmap, feature list, screen spec, design brief) and the design mockups are no
+  longer in the repository. `docs/05` (architecture) and `docs/07` (testing and deploy) remain, and the
+  unused copy of the colours in `design/tokens/theme*.css` is gone; the app's colours come from
+  `design/tokens/*.json`.
 
 ### Security
 
