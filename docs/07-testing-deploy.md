@@ -105,7 +105,11 @@ step, no inline scripts or styles, and nothing loads from another site.
   only, and ends each trip. The footer credits Mapbox and OpenStreetMap for the maps in the screens; keep it.
 - **Tests:** `npm run e2e:landing` in `frontend` (also in CI) serves the page and checks it at phone and
   desktop width, in light and dark: no console errors, no failed or third-party requests, no sideways
-  scroll, no axe violations, and the code box, start links, theme button and questions work.
+  scroll, no axe violations, the code box, start links, theme button and questions work, and the page
+  still fits on a 320 px phone with the browser text size at 200%.
+- **Text sizes:** the eight `--fs-*` variables at the top of `landing/styles.css`. They are in `rem`, so
+  the reader's text size setting and zoom apply, and each grows smoothly from a 390 px phone to a 1760 px
+  screen. Use one of them for new text instead of a fixed pixel size.
 - **Hosting:** any static host or the same Nginx, for example on the bare domain with the app on `app.`.
   A policy of `default-src 'self'` covers it. **Verify:** the page loads with no console errors,
   "Start a trip" opens the app, and a real trip code typed into the box opens its join screen.
