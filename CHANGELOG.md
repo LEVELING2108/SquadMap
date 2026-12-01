@@ -6,6 +6,12 @@ All notable changes to SquadMap are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-01
+
+The landing page's text now scales with the screen and with the reader's text size setting, a development
+tool gets a security fix, and the repository keeps only what explains and runs the app. Nothing changes
+inside the app itself.
+
 ### Changed
 
 - The landing page's text uses one set of eight sizes that follow the browser's text size setting and
@@ -18,6 +24,7 @@ All notable changes to SquadMap are recorded here. The format follows
   longer in the repository. `docs/05` (architecture) and `docs/07` (testing and deploy) remain, and the
   unused copy of the colours in `design/tokens/theme*.css` is gone; the app's colours come from
   `design/tokens/*.json`.
+- Newer minor releases of Sentry (11.20) and ESLint (10.16) for the web app.
 
 ### Security
 
@@ -441,7 +448,8 @@ Project foundations. No user-facing features yet.
 - Continuous integration: backend tests, frontend lint, type-check, unit tests and build, browser
   tests, a secret scan, and a guard that only lets `research` merge into `main`.
 
-[Unreleased]: https://github.com/LEVELING2108/SquadMap/compare/v0.9.0...research
+[Unreleased]: https://github.com/LEVELING2108/SquadMap/compare/v0.10.0...research
+[0.10.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.6.0...v0.7.0
