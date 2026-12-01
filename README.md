@@ -34,7 +34,7 @@ The public landing page lives in [`landing/`](landing): a static page (HTML, CSS
 no build step) that shows real screens from the app in light and dark. See
 [docs/07](docs/07-testing-deploy.md#landing-page) to refresh its screens or deploy it.
 
-> Status: version 0.9.0, not deployed yet. Accounts, trips, invites, the live map with ETAs, trip chat, the
+> Status: version 0.10.0, not deployed yet. Accounts, trips, invites, the live map with ETAs, trip chat, the
 > trip menu, the installable app (PWA), the Light, Dark and Atlas themes, trip summaries, privacy controls
 > and the Terms and Privacy Policy work locally; see [Run it locally](#run-it-locally) to try it. Push
 > notifications are sent and received but still to be checked on a device.
