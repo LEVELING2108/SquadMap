@@ -8,6 +8,9 @@ All notable changes to SquadMap are recorded here. The format follows
 
 ### Changed
 
+- The landing page's text uses one set of eight sizes that follow the browser's text size setting and
+  zoom, grow smoothly from phones to large screens, and keep body text at 16 px or more. It still fits on
+  a 320 px phone with the text size at 200%.
 - The backend stays on Spring Boot 4.1 until after the first deployment. Dependabot still proposes 4.1
   patch releases (security and bug fixes) but not the move to 4.2, which passed every check and will be
   made by hand later, with the test client that 4.2 deprecates replaced at the same time.
