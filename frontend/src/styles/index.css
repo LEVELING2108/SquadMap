@@ -221,7 +221,7 @@
   bottom: var(--map-inset-bottom, 0px);
 }
 
-/* Chat bubbles (docs/02): a friend's has its square corner top left, by their initial; yours top right. */
+/* Chat bubbles: a friend's has its square corner top left, by their initial; yours top right. */
 @utility bubble-friend {
   border-radius: 4px 18px 18px 18px;
 }

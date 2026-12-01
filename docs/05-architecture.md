@@ -1,6 +1,8 @@
 # 05 · Architecture
 
-This document is the working summary of the system. The database and API overview is in `docs/00-zero-to-production-roadmap.md` (sections 5 and 6).
+This document is the working summary of the system. The full schema is in the Flyway migrations
+(`backend/src/main/resources/db/migration`), and the full API in the OpenAPI document a local backend serves
+at `/v3/api-docs` (browsable at `/swagger-ui.html`; both are off in production).
 
 ## System
 ```
