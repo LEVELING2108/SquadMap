@@ -12,6 +12,11 @@ All notable changes to SquadMap are recorded here. The format follows
   patch releases (security and bug fixes) but not the move to 4.2, which passed every check and will be
   made by hand later, with the test client that 4.2 deprecates replaced at the same time.
 
+### Security
+
+- cross-spawn 7.1.0 (GHSA-ghv9-86vm-4v8m, command injection on Windows when spawning batch files). Only
+  ESLint uses it, during development; nothing in the app or its build output.
+
 ## [0.9.0] - 2026-11-30
 
 SquadMap gets a public landing page, built from real screens of the app. Nothing changes inside the app
