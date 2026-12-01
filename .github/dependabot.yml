@@ -26,6 +26,15 @@ updates:
       # (./mvnw wrapper:wrapper), which is rarely needed.
       - dependency-name: "org.apache.maven:apache-maven"
       - dependency-name: "org.apache.maven.wrapper:maven-wrapper"
+      # Stay on Spring Boot 4.1 until after the first deployment: patch releases (4.1.x, with security
+      # and bug fixes) still come, the move to 4.2 does not. 4.2.0 passed every check on 2026-11-30 (#90);
+      # move by hand once 4.2.1 or later is out, together with replacing TestRestTemplate (deprecated in
+      # 4.2) by RestTestClient, then remove these two entries. 4.1 is supported until 2027-07-31.
+      - dependency-name: "org.springframework.boot:spring-boot-starter-parent"
+        update-types: [version-update:semver-minor]
+      # Springdoc 3.2.1 and later are built for Spring Boot 4.2: they move with it.
+      - dependency-name: "org.springdoc:springdoc-openapi-starter-webmvc-ui"
+        versions: [">= 3.2.1"]
 
   - package-ecosystem: npm
     directory: /frontend

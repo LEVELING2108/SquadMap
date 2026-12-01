@@ -105,3 +105,31 @@ test('the questions open one at a time', async ({ page }) => {
   await expect(first).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByText('You choose 1, 2, 4 or 8 hours')).toBeVisible();
 });
+
+test('text follows the browser text size and still fits at 200%', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const sizes = () =>
+    page.evaluate(() => {
+      const px = (selector: string) =>
+        parseFloat(getComputedStyle(document.querySelector(selector)!).fontSize);
+      return {
+        body: px('body'),
+        headline: px('.hero h1'),
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      };
+    });
+  const normal = await sizes();
+  expect(normal.body, 'body text is at least the standard 16 px').toBeGreaterThanOrEqual(16);
+
+  // What a large text size in the browser or phone settings does to the page.
+  await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+  const large = await sizes();
+  expect(large.body).toBeGreaterThan(normal.body * 1.8);
+  expect(large.headline).toBeGreaterThan(normal.headline * 1.3);
+  expect(large.overflow, 'no sideways scroll').toBeLessThanOrEqual(0);
+
+  // The smallest phone width the page supports.
+  await page.setViewportSize({ width: 320, height: 700 });
+  expect((await sizes()).overflow, 'no sideways scroll at 320 px').toBeLessThanOrEqual(0);
+});

@@ -9,7 +9,7 @@
 | Unit (frontend) | Vitest, Testing Library | Hooks (socket, geolocation), interpolation, forms, stores | 70% on `features/*` |
 | Accessibility | axe in the Playwright browser tests (`@axe-core/playwright`) | Every screen in light, dark and Atlas (the `THEMES` list and `inTheme` helper in `e2e/smoke.spec.ts`), plus 44 px targets and no sideways scroll | 0 violations |
 | E2E | Playwright (Chromium, WebKit, mobile viewports) | Signup, create trip, guest joins in a second context, locations appear, chat, extend, end | Runs on PR |
-| Visual regression | Not set up | Pixel baselines (26 screens x 3 themes) were left out for now: they would have to be made on CI's Linux runners and re-approved after every design change. Screenshots are compared by hand against `design/screens` for visual changes | n/a |
+| Visual regression | Not set up | Pixel baselines (26 screens x 3 themes) were left out for now: they would have to be made on CI's Linux runners and re-approved after every design change. Screenshots are compared by hand against the design for visual changes | n/a |
 | Load | k6 (WebSocket + REST) | 200 trips x 10 members for 15 min; spike to 400 | p95 under 3 s end to end, errors under 0.5% |
 | Security | OWASP Dependency-Check, npm audit, Trivy, ZAP baseline scan | CVEs, headers, common web flaws | No high/critical |
 | Manual | Real phones (Android Chrome, iOS Safari) | GPS accuracy, battery, background, permission flows | Before each release |
@@ -105,7 +105,11 @@ step, no inline scripts or styles, and nothing loads from another site.
   only, and ends each trip. The footer credits Mapbox and OpenStreetMap for the maps in the screens; keep it.
 - **Tests:** `npm run e2e:landing` in `frontend` (also in CI) serves the page and checks it at phone and
   desktop width, in light and dark: no console errors, no failed or third-party requests, no sideways
-  scroll, no axe violations, and the code box, start links, theme button and questions work.
+  scroll, no axe violations, the code box, start links, theme button and questions work, and the page
+  still fits on a 320 px phone with the browser text size at 200%.
+- **Text sizes:** the eight `--fs-*` variables at the top of `landing/styles.css`. They are in `rem`, so
+  the reader's text size setting and zoom apply, and each grows smoothly from a 390 px phone to a 1760 px
+  screen. Use one of them for new text instead of a fixed pixel size.
 - **Hosting:** any static host or the same Nginx, for example on the bare domain with the app on `app.`.
   A policy of `default-src 'self'` covers it. **Verify:** the page loads with no console errors,
   "Start a trip" opens the app, and a real trip code typed into the box opens its join screen.
@@ -156,7 +160,7 @@ Nightly `pg_dump` to object storage, 14 day retention, weekly restore test into 
 - [ ] Backups restore tested. Runbook reviewed. On-call plan (even if it is only you).
 - [ ] Sentry receiving events from both sides. Dashboards and alerts live.
 - [x] PWA icons 192/512/maskable and the Apple touch icon (the "Route S" app icon), generated with `npm run icons` from two SVG sources: `frontend/public/favicon.svg` (the rounded icon for tabs and installs) and `frontend/public/icon-full-bleed.svg` (edge-to-edge navy for home screens that crop the icon into their own shape; keep the artwork inside the central 80% circle). The manifest also offers two long-press shortcuts, Start a trip and Join with a code. `npm run check:pwa` (also in CI) checks the built app has them, the manifest and a service worker that caches only the app's own files.
-- [ ] Store listing assets if listing the PWA anywhere: screenshots from `design/screens`, short description.
+- [ ] Store listing assets if listing the PWA anywhere: screenshots of the app (as in `docs/media`), short description.
 - [ ] Feature flags for risky features (push, Google sign-in) with a kill switch.
 - [ ] Push notifications checked on a real Android phone and an iPhone (installed to the Home Screen, iOS 16.4 or later), with the app closed.
 - [ ] Beta with 10 to 20 users for a week; collect feedback and crash reports.

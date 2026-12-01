@@ -6,6 +6,31 @@ All notable changes to SquadMap are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-01
+
+The landing page's text now scales with the screen and with the reader's text size setting, a development
+tool gets a security fix, and the repository keeps only what explains and runs the app. Nothing changes
+inside the app itself.
+
+### Changed
+
+- The landing page's text uses one set of eight sizes that follow the browser's text size setting and
+  zoom, grow smoothly from phones to large screens, and keep body text at 16 px or more. It still fits on
+  a 320 px phone with the text size at 200%.
+- The backend stays on Spring Boot 4.1 until after the first deployment. Dependabot still proposes 4.1
+  patch releases (security and bug fixes) but not the move to 4.2, which passed every check and will be
+  made by hand later, with the test client that 4.2 deprecates replaced at the same time.
+- The planning documents (roadmap, feature list, screen spec, design brief) and the design mockups are no
+  longer in the repository. `docs/05` (architecture) and `docs/07` (testing and deploy) remain, and the
+  unused copy of the colours in `design/tokens/theme*.css` is gone; the app's colours come from
+  `design/tokens/*.json`.
+- Newer minor releases of Sentry (11.20) and ESLint (10.16) for the web app.
+
+### Security
+
+- cross-spawn 7.1.0 (GHSA-ghv9-86vm-4v8m, command injection on Windows when spawning batch files). Only
+  ESLint uses it, during development; nothing in the app or its build output.
+
 ## [0.9.0] - 2026-11-30
 
 SquadMap gets a public landing page, built from real screens of the app. Nothing changes inside the app
@@ -423,7 +448,8 @@ Project foundations. No user-facing features yet.
 - Continuous integration: backend tests, frontend lint, type-check, unit tests and build, browser
   tests, a secret scan, and a guard that only lets `research` merge into `main`.
 
-[Unreleased]: https://github.com/LEVELING2108/SquadMap/compare/v0.9.0...research
+[Unreleased]: https://github.com/LEVELING2108/SquadMap/compare/v0.10.0...research
+[0.10.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.6.0...v0.7.0
