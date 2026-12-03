@@ -123,7 +123,8 @@ public class UserService {
                 request.pushEndingSoon() != null ? request.pushEndingSoon() : current.pushEndingSoon(),
                 request.pushTripEnded() != null ? request.pushTripEnded() : current.pushTripEnded(),
                 request.preciseLocation() != null ? request.preciseLocation() : current.preciseLocation(),
-                request.keepHistory() != null ? request.keepHistory() : current.keepHistory());
+                request.keepHistory() != null ? request.keepHistory() : current.keepHistory(),
+                request.batterySaver() != null ? request.batterySaver() : current.batterySaver());
         user.changeSettings(changed, clock.instant());
         return changed;
     }
