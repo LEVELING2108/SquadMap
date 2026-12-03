@@ -33,6 +33,8 @@ public enum ErrorCode {
     NOT_HOST,
     EXTEND_LIMIT,
     HOST_CANNOT_LEAVE,
+    /** The trip can't be handed to this person: a guest, or the host themself. */
+    CANNOT_HOST,
     REQUEST_IN_PROGRESS,
     GUEST_SESSION_ENDED,
 
