@@ -29,6 +29,8 @@ export type Settings = {
   preciseLocation: boolean;
   /** Keep finished trips in the history; off removes them a day after they end. */
   keepHistory: boolean;
+  /** Share less often, without GPS, when the battery is low or the app is in the background. */
+  batterySaver: boolean;
 };
 
 /** What applies before the account's settings arrive, and for anyone without an account. */
@@ -46,6 +48,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pushTripEnded: true,
   preciseLocation: true,
   keepHistory: true,
+  batterySaver: true,
 };
 
 export const settingsKey = ['me', 'settings'] as const;

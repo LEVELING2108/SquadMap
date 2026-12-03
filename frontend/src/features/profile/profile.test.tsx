@@ -86,6 +86,21 @@ describe('Settings', () => {
     expect(screen.getByRole('button', { name: 'Map style, Streets' })).toBeInTheDocument();
   });
 
+  it('has battery saver on, and turning it off is saved', async () => {
+    const user = userEvent.setup();
+    serve();
+    renderApp('/me/settings', { settings: null });
+    const saver = await screen.findByRole('switch', { name: 'Battery saver' });
+    expect(saver).toBeChecked();
+    expect(saver).toHaveAccessibleDescription(
+      'Slower updates when your battery is low or the app is in the background',
+    );
+
+    await user.click(saver);
+
+    await waitFor(() => expect(saved).toEqual({ ...DEFAULT_SETTINGS, batterySaver: false }));
+  });
+
   it('saves each change straight away', async () => {
     const user = userEvent.setup();
     serve();

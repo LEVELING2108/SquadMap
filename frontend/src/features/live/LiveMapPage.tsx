@@ -56,6 +56,7 @@ import { LivePeekSheet } from './LivePeekSheet';
 import { LiveTopBar } from './LiveTopBar';
 import { ShareLocationCard } from './ShareLocationCard';
 import { ArrivedSheet } from './ArrivedSheet';
+import { useBatterySaver } from './batterySaver';
 import { useLocationSharing } from './useLocationSharing';
 import { useTripSocket } from './useTripSocket';
 
@@ -267,14 +268,25 @@ export function LiveMapPage({
   const behindMinutes = friends
     .filter((friend) => !friend.arrivedAt && etas[friend.memberId])
     .map((friend) => Math.round((etas[friend.memberId]?.durationS ?? 0) / 60));
-  const { sharing, you } = useLocationSharing({
+  const sharingOn = !tripOver && me?.sharing === true && !me.pausedAt;
+  // Guests have no settings, so theirs follows the default (on).
+  const saver = useBatterySaver(sharingOn && settings.batterySaver);
+  const { sharing, you, saving } = useLocationSharing({
     // Paused: no location is read at all, not just not sent.
-    enabled: !tripOver && me?.sharing === true && !me.pausedAt,
+    enabled: sharingOn,
+    saver,
     connected: socket.connection === 'live',
     send: socket.send,
     // Accounts that turned precise location off send a rough area; guests share as they agreed on joining.
     approximate: status === 'signedIn' && !settings.preciseLocation,
   });
+
+  // Said once each time saver mode starts; the top bar keeps showing it while it lasts.
+  const [toldSaving, setToldSaving] = useState(false);
+  if (saving !== toldSaving) {
+    setToldSaving(saving);
+    if (saving && !document.hidden) setToast('Battery saver on · fewer location updates');
+  }
 
   // A guest leaving ends their pass, so this device forgets them; a member goes back home.
   const leave = useMutation<void, Error, { finish: boolean }>({
@@ -441,6 +453,7 @@ export function LiveMapPage({
           code={code}
           status={statusText}
           live={!tripOver && socket.connection === 'live'}
+          saving={saving && !tripOver}
           back={
             view !== 'map'
               ? { to: `/trip/${tripId}`, label: 'Back to the map' }
