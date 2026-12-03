@@ -28,7 +28,7 @@ app running locally with made-up people and locations. Waits are cut and the dri
 </table>
 </div>
 
-**Status:** version 0.10.0, built and tested, not deployed yet. See [Run it locally](#run-it-locally) to try it.
+**Status:** version 0.11.0, built and tested, not deployed yet. See [Run it locally](#run-it-locally) to try it.
 
 ## Stack
 
