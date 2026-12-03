@@ -6,6 +6,11 @@ All notable changes to SquadMap are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-03
+
+A host can pass a running trip to a friend instead of ending it, and phones share their location more
+gently when the battery is low or the app is in the background. A build tool gets a security fix.
+
 ### Added
 
 - Hand over host: the host can pass a running trip to a friend with an account from the trip menu, and
@@ -21,6 +26,11 @@ All notable changes to SquadMap are recorded here. The format follows
 
 - The README shows the tech stack as badges with logos and versions, and a one-line status under the
   demo.
+
+### Security
+
+- terser 5.51.3 (GHSA-6jpm-p5cq-9q44). Vite and the service worker build use it to shrink code while
+  building; it does not ship in the app.
 
 ## [0.10.0] - 2026-12-01
 
@@ -464,7 +474,8 @@ Project foundations. No user-facing features yet.
 - Continuous integration: backend tests, frontend lint, type-check, unit tests and build, browser
   tests, a secret scan, and a guard that only lets `research` merge into `main`.
 
-[Unreleased]: https://github.com/LEVELING2108/SquadMap/compare/v0.10.0...research
+[Unreleased]: https://github.com/LEVELING2108/SquadMap/compare/v0.11.0...research
+[0.11.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.7.0...v0.8.0
