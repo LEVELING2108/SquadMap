@@ -1,11 +1,13 @@
 import { Link } from 'react-router';
-import { ChevronLeft, MoreVertical } from 'lucide-react';
+import { BatteryLow, ChevronLeft, MoreVertical } from 'lucide-react';
 
 type LiveTopBarProps = {
   code: string;
   /** "Live · 3 h left", "Ended", or "Connecting…". */
   status: string;
   live: boolean;
+  /** This phone is in battery saver mode: a small battery after the status. */
+  saving?: boolean;
   /** Where the back arrow goes, or null for none (a guest on the map has no Home to go to). */
   back: { to: string; label: string } | null;
   /** Where the menu button goes: the trip menu, or null when there is none (a trip that has ended). */
@@ -15,7 +17,7 @@ type LiveTopBarProps = {
 };
 
 /** The floating bar from the design: back, the trip code with its status, and the trip menu. */
-export function LiveTopBar({ code, status, live, back, menuHref, heading }: LiveTopBarProps) {
+export function LiveTopBar({ code, status, live, saving = false, back, menuHref, heading }: LiveTopBarProps) {
   return (
     <div className="absolute inset-x-0 top-0 z-20 px-3 pt-3">
       <div className="glass-strong flex h-16 items-center gap-1 rounded-pill px-1">
@@ -44,6 +46,12 @@ export function LiveTopBar({ code, status, live, back, menuHref, heading }: Live
             <p className="flex items-center gap-1.5 text-[13px] leading-[18px] text-muted">
               <span aria-hidden="true" className={`size-2 rounded-pill ${live ? 'bg-green' : 'bg-muted'}`} />
               {status}
+              {saving && (
+                <>
+                  <BatteryLow aria-hidden="true" className="size-4 text-amber" />
+                  <span className="sr-only">, battery saver on</span>
+                </>
+              )}
             </p>
           </div>
         )}

@@ -82,6 +82,17 @@ class ProfileIT extends IntegrationTest {
         assertThat(settings.get("chatDefault").asBoolean()).isTrue();
         assertThat(settings.get("reduceMotion").asBoolean()).isFalse();
         assertThat(settings.get("timeFormat").asString()).isEqualTo("12h");
+        assertThat(settings.get("batterySaver").asBoolean()).isTrue();
+    }
+
+    @Test
+    void batterySaverCanBeTurnedOffAndStaysOff() {
+        ResponseEntity<JsonNode> response = send(HttpMethod.PATCH, SETTINGS, priya, Map.of("batterySaver", false));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().get("batterySaver").asBoolean()).isFalse();
+        assertThat(get(SETTINGS, priya).getBody().get("batterySaver").asBoolean()).isFalse();
+        assertThat(get(SETTINGS, priya).getBody().get("darkMap").asBoolean()).isFalse();
     }
 
     @Test

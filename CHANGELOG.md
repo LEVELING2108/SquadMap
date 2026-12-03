@@ -12,10 +12,15 @@ All notable changes to SquadMap are recorded here. The format follows
   can leave in the same step. The friend can then add time and end the trip, gets an alert and a push
   notification, and everyone on the trip sees who the host is now. Before this, a host who had to go
   could only end the trip for everyone.
+- Battery saver: while the battery is under 20% and not charging, or the app is in the background,
+  the phone shares its location less often (every 10 s at most while moving, every 30 s standing still)
+  and without GPS, switching GPS back on by itself if the readings get too vague. A battery icon in the
+  top bar shows when it is on. It is on by default and can be turned off in Settings.
 
 ### Changed
 
-- The README shows the tech stack as badges with logos and versions.
+- The README shows the tech stack as badges with logos and versions, and a one-line status under the
+  demo.
 
 ## [0.10.0] - 2026-12-01
 

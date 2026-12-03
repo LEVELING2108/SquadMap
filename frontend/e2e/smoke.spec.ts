@@ -204,6 +204,7 @@ async function asHostWithATrip(page: Page) {
     pushTripEnded: true,
     preciseLocation: true,
     keepHistory: true,
+    batterySaver: true,
   };
   await page.route('**/api/v1/me/settings', (route) => {
     if (route.request().method() === 'PATCH') {
@@ -1665,6 +1666,62 @@ async function asHostWithAChat(page: Page) {
   });
   return { server, sent };
 }
+
+/** The host sharing on the live map, on a phone at 15% that isn't charging. */
+async function asHostOnALowBattery(page: Page) {
+  const server = await asHostOnTheLiveMap(page);
+  await page.context().grantPermissions(['geolocation']);
+  await page.context().setGeolocation({ latitude: 18.5204, longitude: 73.8567, accuracy: 30 });
+  await page.addInitScript(() => {
+    const battery = Object.assign(new EventTarget(), { level: 0.15, charging: false });
+    Object.defineProperty(navigator, 'getBattery', { value: () => Promise.resolve(battery) });
+  });
+  await page.route('**/api/v1/trips/trip-1/members', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([
+        {
+          memberId: 'm-priya',
+          displayName: 'Priya',
+          color: '#0F6E56',
+          role: 'host',
+          you: true,
+          sharing: true,
+          location: null,
+          canHost: true,
+        },
+      ]),
+    }),
+  );
+  return server;
+}
+
+test.describe('battery saver', () => {
+  for (const theme of THEMES) {
+    test(`says it is on, accessibly, in ${theme} mode`, async ({ page }) => {
+      const server = await asHostOnALowBattery(page);
+      await inTheme(page, theme);
+      await page.goto('/trip/trip-1');
+      await expect.poll(server.connected).toBe(true);
+
+      await expect(page.getByText('Battery saver on · fewer location updates')).toBeVisible();
+      await expect(page.getByText(/^Live · .* left, battery saver on$/)).toBeVisible();
+      await expectAccessible(page);
+    });
+  }
+
+  test('fits 320 px with the battery shown in the top bar', async ({ page }) => {
+    await asHostOnALowBattery(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/trip/trip-1');
+    await expect(page.getByText('Battery saver on · fewer location updates')).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
+});
 
 test.describe('trip chat', () => {
   for (const theme of THEMES) {
