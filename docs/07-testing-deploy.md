@@ -89,6 +89,11 @@ TLS via Let's Encrypt (certbot), HTTP to HTTPS redirect, HSTS (6 months, then 1 
 | AWS (ECS Fargate + RDS + ElastiCache + ALB) | Scale and compliance | More setup, higher cost. India region (ap-south-1) helps data residency |
 Recommendation for launch: a VPS in India or Singapore with managed Postgres and Redis, two app containers, Cloudflare in front for DNS and DDoS protection.
 
+## README demo
+
+The README's demo (`docs/media/`: the recording and the stills) shows the real app. After a design change,
+record it again with the app running: `node scripts/record-demo.mjs` in `frontend`.
+
 ## Landing page
 
 `landing/` is the public page that explains SquadMap and sends people to the app. It is a static site of its
