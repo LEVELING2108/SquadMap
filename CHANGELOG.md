@@ -6,6 +6,17 @@ All notable changes to SquadMap are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Hand over host: the host can pass a running trip to a friend with an account from the trip menu, and
+  can leave in the same step. The friend can then add time and end the trip, gets an alert and a push
+  notification, and everyone on the trip sees who the host is now. Before this, a host who had to go
+  could only end the trip for everyone.
+
+### Changed
+
+- The README shows the tech stack as badges with logos and versions.
+
 ## [0.10.0] - 2026-12-01
 
 The landing page's text now scales with the screen and with the reader's text size setting, a development

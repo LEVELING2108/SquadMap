@@ -24,7 +24,7 @@ Why Redis pub/sub: lets several app instances serve the same trip; each instance
 |---|---|
 | `auth` | Signup, login, refresh rotation, guest tokens, password reset, OAuth, rate limits |
 | `user` | Profile, settings, export, delete |
-| `trip` | Create, expire, extend, end, members, summaries |
+| `trip` | Create, expire, extend, end, hand over, members, summaries |
 | `invite` | Code generation, preview, join, QR payload |
 | `location` | Ingest, validate, store in Redis, broadcast, stale detection, arrival detection |
 | `eta` | Directions calls, caching, ETA computation, sort |
@@ -38,7 +38,7 @@ POST   /auth/signup | /auth/login | /auth/refresh | /auth/logout | /auth/forgot 
 GET    /me                  PATCH /me/settings    GET /me/trips   GET /me/stats   GET /me/export   DELETE /me
 GET    /me/alerts           POST  /me/alerts/read POST /me/push/subscribe
 POST   /trips               GET   /trips?status=  GET /trips/{id}   PATCH /trips/{id}
-POST   /trips/{id}/extend   POST  /trips/{id}/end GET /trips/{id}/summary
+POST   /trips/{id}/extend   POST  /trips/{id}/end GET /trips/{id}/summary   POST /trips/{id}/host
 GET    /trips/{id}/invite   GET   /trips/{id}/members   GET /trips/{id}/members/{uid}
 DELETE /trips/{id}/members/me
 GET    /join/{code}/preview POST  /join/{code}
@@ -49,6 +49,8 @@ GET    /places/search?q=    GET   /places/recent
 ```
 Conventions: JSON, ISO-8601 UTC timestamps, ids are UUIDv7 (time-ordered), pagination by cursor, idempotency key header on create endpoints, problem+json errors with `code` such as `TRIP_EXPIRED`, `INVALID_CODE`, `RATE_LIMITED`.
 
+- Hand over host: `POST /trips/{id}/host` `{memberId}` (host only, running trip). The member must be on the trip and have an account (`canHost` in the members list; guests get no alerts, so can't host) and run fewer than 3 trips. In one transaction `trips.host_id` moves to them and the two `trip_members.role` values swap; everyone hears `HOST_CHANGED` (naming the new host) and the new host gets a `host_given` alert, pushed whatever their push settings. The old host stays on as a member and may then leave (`DELETE .../members/me`), which a host can't. Errors: 403 `NOT_HOST`, 404 when the member isn't on the trip, 410 `TRIP_EXPIRED`, 422 `CANNOT_HOST` (a guest or the host themself), 409 `TOO_MANY_TRIPS`. An "ending soon" alert already sent to the old host is not sent again.
+
 - Pause: `PUT /trips/{id}/members/me/pause` `{paused}` (members and guests who are sharing; 10 changes a minute). Pausing keeps consent and marks `trip_members.paused_at`; the last spot stays for friends, the ETA is deleted, the app stops reading the location, and everyone hears `PAUSED` or `RESUMED`. Doing it again changes nothing.
 
 ## WebSocket protocol (STOMP over SockJS)
@@ -58,7 +60,7 @@ Conventions: JSON, ISO-8601 UTC timestamps, ids are UUIDv7 (time-ordered), pagin
 - Send: `/app/trip.{id}.loc` payload `{lat, lng, acc, speed, heading, ts}` (`ts` ISO-8601). Only from a member who agreed to share (`POST /trips/{id}/sharing` records it for the host and for people who chose "Not now"). Server allows 1 update per 2 s on average, rejects accuracy over 200 m, readings over 5 min old or in the future, and impossible jumps (over 70 m/s once accuracy is allowed for), ignores readings older than the one kept, stores to Redis `trip:{id}:loc:{memberId}` TTL 600 s, and broadcasts `{memberId, lat, lng, acc, speed, heading, ts}`. While the sender has paused, readings are refused with `PAUSED`. Refusals go to the sender's error queue as `{code, message, retryAfter}`.
 - Chat: messages are sent with `POST /trips/{id}/messages` `{text, clientId}` (plain text, 1 to 280 characters after control characters are stripped; the same `clientId` again returns the first message instead of posting twice; 20 a minute per member; 410 `TRIP_EXPIRED` after the trip ends; 403 `CHAT_OFF` when the host turned chat off). Each new message is broadcast on `/topic/trip.{id}.chat` as `{type: "MESSAGE", message: {id, memberId, displayName, color, text, sentAt, clientId}}`. Send `/app/trip.{id}.typing` (empty body) while writing, at most every 2 s (more are dropped quietly); others receive `{type: "TYPING", memberId, at}` and show dots for 5 s. `GET /trips/{id}/messages?before=&limit=` pages newest first and includes `unread` (messages from others after the member's `chat_read_upto`) and the caller's own `memberId`; `POST /trips/{id}/messages/read {lastSeenId}` moves `chat_read_upto` forward only. The chat stays readable after the trip ends and is deleted 7 days later.
 - Fan-out: every instance publishes to the Redis channel `squadmap:live` and relays what it hears to its own clients, so several instances serve the same trip.
-- Events: `MEMBER_JOINED`, `MEMBER_LEFT`, `SHARING_STARTED`, `ARRIVED`, `PAUSED`, `RESUMED`, `TRIP_EXTENDED`, `TRIP_ENDED`. There is no `TRIP_ENDING_SOON` event: every app knows the trip's end time, warns 10 minutes before it (E1), and re-reads the trip on `TRIP_EXTENDED`. Leaving deletes that member's spot and ETA; ending or expiry deletes every spot and ETA on the trip.
+- Events: `MEMBER_JOINED`, `MEMBER_LEFT`, `SHARING_STARTED`, `ARRIVED`, `PAUSED`, `RESUMED`, `HOST_CHANGED`, `TRIP_EXTENDED`, `TRIP_ENDED`. There is no `TRIP_ENDING_SOON` event: every app knows the trip's end time, warns 10 minutes before it (E1), and re-reads the trip on `TRIP_EXTENDED`. Leaving deletes that member's spot and ETA; ending or expiry deletes every spot and ETA on the trip.
 - ETAs and arrival: after each stored spot, in the background, if the trip has a destination. Within 60 m of it for 20 s sets `trip_members.arrived_at` once and sends `ARRIVED`; leaving the 60 m circle restarts the 20 s. Otherwise a new route (the full line) is asked of Mapbox Directions only after 100 m moved, 60 s passed or a change of mode. The mode is what the member chose (`PUT /trips/{id}/members/me/travel-mode`: car or bike use `driving-traffic`, walk uses `walking`); before they choose, car beyond 2 km and walk nearer, kept for the trip; routes are shared for 20 s by everyone starting from the same ~50 m square; at most 300 Directions calls per trip per hour. Without a fresh route (over budget, Mapbox down, no token) the ETA is scaled from the last route, or estimated from the straight line, and marked `estimated`. ETAs live in Redis `eta:{tripId}:{memberId}` (TTL 10 min). `GET /trips/{id}/eta` is the snapshot.
 - Heartbeats 10 s. Client reconnects with exponential backoff (1, 2, 4, 8, max 15 s) and re-subscribes; on reconnect it fetches `/trips/{id}/members` (everyone, whether they share, and spots under 10 min old) for the latest snapshot.
 
