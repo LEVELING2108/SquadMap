@@ -182,6 +182,30 @@ class PushIT extends IntegrationTest {
     }
 
     @Test
+    void beingHandedATripIsAlwaysPushedWhateverTheSettings() throws Exception {
+        Device amansPhone = new Device("aman-phone");
+        subscribe(aman, amansPhone);
+        settings(aman, Map.of("pushJoined", false, "pushLeft", false, "pushEndingSoon", false,
+                "pushTripEnded", false));
+        JsonNode trip = createTrip(priya, "Dinner");
+        String tripId = trip.get("id").asString();
+        join(aman, trip);
+        String amanMemberId = null;
+        for (JsonNode member : send(HttpMethod.GET, "/api/v1/trips/" + tripId + "/members", aman, null).getBody()) {
+            if (member.get("you").asBoolean()) {
+                amanMemberId = member.get("memberId").asString();
+            }
+        }
+
+        send(HttpMethod.POST, "/api/v1/trips/" + tripId + "/host", priya, Map.of("memberId", amanMemberId));
+
+        FakePushService.Received message = pushService.await(1, WAIT).get(0);
+        JsonNode body = json.readTree(amansPhone.read(message.body()));
+        assertThat(body.get("kind").asString()).isEqualTo("host_given");
+        assertThat(body.get("actorName").asString()).isEqualTo("Priya");
+    }
+
+    @Test
     void aDeviceThePushServiceNoLongerKnowsIsForgotten() throws Exception {
         subscribe(priya, new Device("old-phone"));
         pushService.answer("old-phone", 410);

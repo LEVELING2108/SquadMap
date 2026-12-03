@@ -123,6 +123,16 @@ public class TripMember {
         }
     }
 
+    /** Whether this person could run the trip: only accounts can, since guests get no alerts. */
+    public boolean canHost() {
+        return userId != null;
+    }
+
+    /** Takes over running the trip, or hands it on; the trip's own host is changed alongside. */
+    public void changeRole(MemberRole role) {
+        this.role = role;
+    }
+
     public boolean isActive() {
         return leftAt == null;
     }

@@ -21,6 +21,7 @@ const priya: LiveMember = {
   arrivedAt: null,
   travelMode: null,
   pausedAt: null,
+  canHost: true,
 };
 const aman: LiveMember = {
   ...priya,

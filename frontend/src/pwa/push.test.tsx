@@ -336,6 +336,11 @@ describe('The notification', () => {
       body: 'Location sharing has stopped',
       url: '/me/history',
     });
+    expect(pushNotification({ ...message, kind: 'host_given', actorName: 'Priya' })).toMatchObject({
+      title: 'Priya made you the host',
+      body: 'Saturday at Phoenix',
+      url: '/trip/trip-1',
+    });
   });
 
   it('ignores messages it does not understand', () => {

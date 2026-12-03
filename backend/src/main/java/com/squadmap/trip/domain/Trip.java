@@ -137,6 +137,11 @@ public class Trip {
         this.expiresAt = expiresAt.plus(extra);
     }
 
+    /** Another account runs the trip from now on; its members' roles are changed alongside. */
+    public void handOverTo(UUID newHostId) {
+        this.hostId = newHostId;
+    }
+
     /** Stops the trip for everyone at once. */
     public void end(Instant now) {
         this.status = TripStatus.ended;

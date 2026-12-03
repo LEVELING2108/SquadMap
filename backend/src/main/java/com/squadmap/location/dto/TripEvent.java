@@ -27,6 +27,8 @@ public record TripEvent(Type type, UUID memberId, String displayName, String col
         PAUSED,
         /** A paused member is sharing again. */
         RESUMED,
+        /** Someone else runs the trip now; the event names the new host. */
+        HOST_CHANGED,
         TRIP_EXTENDED,
         TRIP_ENDED
     }

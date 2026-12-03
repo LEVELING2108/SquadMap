@@ -59,6 +59,12 @@ public class AlertService {
         save(hostId, AlertKind.ending_soon, tripId, tripName, null, null);
     }
 
+    /** The new host hears who handed them the trip. */
+    @Transactional
+    public void hostGiven(UUID newHostId, UUID tripId, String tripName, String fromName, String fromColor) {
+        save(newHostId, AlertKind.host_given, tripId, tripName, fromName, fromColor);
+    }
+
     /** Everyone given hears that the trip is over. */
     @Transactional
     public void tripEnded(Collection<UUID> userIds, UUID tripId, String tripName) {
