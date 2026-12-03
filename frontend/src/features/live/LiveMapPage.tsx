@@ -21,6 +21,7 @@ import { useTripSummary } from '../trip/summaryApi';
 import { shortPlace, tripKeys, useTrip } from '../trip/tripQueries';
 import type { Trip } from '../trip/types';
 import { EndTripDialog } from './EndTripDialog';
+import { HandOverDialog } from './HandOverDialog';
 import { ExpiryWarning } from './ExpiryWarning';
 import { ExtendDialog } from './ExtendDialog';
 import { LeaveTripDialog } from './LeaveTripDialog';
@@ -114,6 +115,8 @@ function announce(event: TripEvent): string | null {
       return `${who} paused their location`;
     case 'RESUMED':
       return `${who} is sharing again`;
+    case 'HOST_CHANGED':
+      return `${who} is the host now`;
     case 'TRIP_EXTENDED':
       return 'The host added more time';
     default:
@@ -162,7 +165,7 @@ export function LiveMapPage({
   const unread = view === 'chat' ? 0 : unreadOf(chat.data);
   const { typingIds, noteTyping, stopTyping } = useTyping();
   const isHost = trip.data?.role === 'host';
-  const [dialog, setDialog] = useState<'extend' | 'end' | 'leave' | null>(null);
+  const [dialog, setDialog] = useState<'extend' | 'end' | 'handOver' | 'leave' | null>(null);
   const [dismissedWarning, setDismissedWarning] = useState<string | null>(readDismissed);
 
   useEffect(() => openTrip(tripId), [tripId]);
@@ -223,6 +226,13 @@ export function LiveMapPage({
       // Hearing that you left: this page is on its way out, and the trip is no longer yours to read.
       if (event.type === 'MEMBER_LEFT' && isMe) return;
       if (event.type === 'MEMBER_LEFT' && event.memberId) forgetMember(event.memberId);
+      if (event.type === 'HOST_CHANGED') {
+        // Who may extend, end and hand over changed; the new host hears it in their own words.
+        void queryClient.invalidateQueries({ queryKey: tripKeys.one(tripId) });
+        refreshMembers();
+        setToast(isMe ? "You're the host now" : announce(event));
+        return;
+      }
       if (event.type === 'TRIP_EXTENDED') {
         void queryClient.invalidateQueries({ queryKey: tripKeys.one(tripId) });
         // A guest's pass runs to the old end time; a fresh one covers the extra time.
@@ -611,6 +621,7 @@ export function LiveMapPage({
               : undefined
           }
           onExtend={() => setDialog('extend')}
+          onHandOver={() => setDialog('handOver')}
           onEnd={() => setDialog('end')}
           onLeave={() => {
             leave.reset();
@@ -737,6 +748,23 @@ export function LiveMapPage({
               />
             </>
           )}
+          <HandOverDialog
+            open={dialog === 'handOver'}
+            tripId={tripId}
+            friends={friends}
+            onClose={() => setDialog(null)}
+            onHandedOver={(_trip, leaveToo) => {
+              refreshMembers();
+              if (leaveToo) {
+                // The leave dialog shows the progress, and any error with a way to try again.
+                leave.reset();
+                setDialog('leave');
+                leave.mutate({ finish: false });
+              } else {
+                setDialog(null);
+              }
+            }}
+          />
           {!isHost && (
             <LeaveTripDialog
               open={dialog === 'leave'}

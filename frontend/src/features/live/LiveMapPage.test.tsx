@@ -28,6 +28,7 @@ const priya: LiveMember = {
   arrivedAt: null,
   travelMode: null,
   pausedAt: null,
+  canHost: true,
 };
 const aman: LiveMember = {
   memberId: 'm-aman',
@@ -40,6 +41,7 @@ const aman: LiveMember = {
   arrivedAt: null,
   travelMode: null,
   pausedAt: null,
+  canHost: true,
 };
 const rohan: LiveMember = {
   ...aman,

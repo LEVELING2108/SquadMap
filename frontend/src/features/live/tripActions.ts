@@ -52,3 +52,16 @@ export function useEndTrip(tripId: string) {
     onSuccess: (trip) => queryClient.setQueryData(tripKeys.one(tripId), trip),
   });
 }
+
+/**
+ * The host hands the trip to a friend with an account, who can then add time and end it. The old host
+ * stays on as a member; everyone hears it on the live connection.
+ */
+export function useHandOver(tripId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (memberId: string) =>
+      api<Trip>(`/trips/${encodeURIComponent(tripId)}/host`, { method: 'POST', body: { memberId } }),
+    onSuccess: (trip) => queryClient.setQueryData(tripKeys.one(tripId), trip),
+  });
+}

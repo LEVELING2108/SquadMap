@@ -28,6 +28,8 @@ export type LiveMember = {
   travelMode: TravelMode | null;
   /** When they paused sharing, or null while they share. Their location is then where they paused. */
   pausedAt: string | null;
+  /** Whether the host could hand the trip to them: friends with an account can, guests can't. */
+  canHost: boolean;
 };
 
 /** A bike is a motorbike or scooter: it takes the same roads as a car. */
@@ -60,6 +62,7 @@ export type TripEventType =
   | 'ARRIVED'
   | 'PAUSED'
   | 'RESUMED'
+  | 'HOST_CHANGED'
   | 'TRIP_EXTENDED'
   | 'TRIP_ENDED';
 
