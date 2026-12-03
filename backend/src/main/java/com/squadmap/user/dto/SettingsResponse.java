@@ -6,12 +6,12 @@ public record SettingsResponse(boolean darkMap, UserSettings.DistanceUnit distan
                                UserSettings.MapStyle mapStyle, boolean chatDefault, boolean reduceMotion,
                                UserSettings.TimeFormat timeFormat, boolean pushJoined, boolean pushLeft,
                                boolean pushEndingSoon, boolean pushTripEnded, boolean preciseLocation,
-                               boolean keepHistory) {
+                               boolean keepHistory, boolean batterySaver) {
 
     public static SettingsResponse from(UserSettings settings) {
         return new SettingsResponse(settings.darkMap(), settings.distanceUnit(), settings.defaultShareHours(),
                 settings.mapStyle(), settings.chatDefault(), settings.reduceMotion(), settings.timeFormat(),
                 settings.pushJoined(), settings.pushLeft(), settings.pushEndingSoon(), settings.pushTripEnded(),
-                settings.preciseLocation(), settings.keepHistory());
+                settings.preciseLocation(), settings.keepHistory(), settings.batterySaver());
     }
 }

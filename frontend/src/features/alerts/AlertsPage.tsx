@@ -16,7 +16,7 @@ function capitalised(text: string | null): string {
 
 /** The round picture at the start of a row: the friend's initial, or an icon for the trip's news. */
 function Badge({ alert }: { alert: Alert }) {
-  if (alert.kind === 'member_joined' || alert.kind === 'member_left') {
+  if (alert.kind === 'member_joined' || alert.kind === 'member_left' || alert.kind === 'host_given') {
     return (
       <span
         aria-hidden="true"

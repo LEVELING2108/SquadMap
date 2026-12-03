@@ -124,6 +124,14 @@ export function SettingsPage() {
               onChange={(chatDefault) => update.mutate({ chatDefault })}
             />
           </Item>
+          <Item>
+            <Switch
+              label="Battery saver"
+              description="Slower updates when your battery is low or the app is in the background"
+              checked={settings.batterySaver}
+              onChange={(batterySaver) => update.mutate({ batterySaver })}
+            />
+          </Item>
         </Section>
 
         <Section title="Display">

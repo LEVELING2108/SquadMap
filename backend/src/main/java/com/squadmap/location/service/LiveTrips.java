@@ -73,6 +73,11 @@ public class LiveTrips {
         publish(member.getTripId(), TripEvent.Type.ARRIVED, member, null);
     }
 
+    /** The member now runs the trip: everyone's map shows who can extend or end it. */
+    public void hostChanged(TripMember newHost) {
+        publish(newHost.getTripId(), TripEvent.Type.HOST_CHANGED, newHost, null);
+    }
+
     public void extended(UUID tripId, Instant expiresAt) {
         channel.publish(LiveChannel.eventsTopic(tripId),
                 new TripEvent(TripEvent.Type.TRIP_EXTENDED, null, null, null, expiresAt, clock.instant()));

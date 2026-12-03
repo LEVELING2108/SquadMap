@@ -21,6 +21,7 @@ import { useTripSummary } from '../trip/summaryApi';
 import { shortPlace, tripKeys, useTrip } from '../trip/tripQueries';
 import type { Trip } from '../trip/types';
 import { EndTripDialog } from './EndTripDialog';
+import { HandOverDialog } from './HandOverDialog';
 import { ExpiryWarning } from './ExpiryWarning';
 import { ExtendDialog } from './ExtendDialog';
 import { LeaveTripDialog } from './LeaveTripDialog';
@@ -55,6 +56,7 @@ import { LivePeekSheet } from './LivePeekSheet';
 import { LiveTopBar } from './LiveTopBar';
 import { ShareLocationCard } from './ShareLocationCard';
 import { ArrivedSheet } from './ArrivedSheet';
+import { useBatterySaver } from './batterySaver';
 import { useLocationSharing } from './useLocationSharing';
 import { useTripSocket } from './useTripSocket';
 
@@ -114,6 +116,8 @@ function announce(event: TripEvent): string | null {
       return `${who} paused their location`;
     case 'RESUMED':
       return `${who} is sharing again`;
+    case 'HOST_CHANGED':
+      return `${who} is the host now`;
     case 'TRIP_EXTENDED':
       return 'The host added more time';
     default:
@@ -162,7 +166,7 @@ export function LiveMapPage({
   const unread = view === 'chat' ? 0 : unreadOf(chat.data);
   const { typingIds, noteTyping, stopTyping } = useTyping();
   const isHost = trip.data?.role === 'host';
-  const [dialog, setDialog] = useState<'extend' | 'end' | 'leave' | null>(null);
+  const [dialog, setDialog] = useState<'extend' | 'end' | 'handOver' | 'leave' | null>(null);
   const [dismissedWarning, setDismissedWarning] = useState<string | null>(readDismissed);
 
   useEffect(() => openTrip(tripId), [tripId]);
@@ -223,6 +227,13 @@ export function LiveMapPage({
       // Hearing that you left: this page is on its way out, and the trip is no longer yours to read.
       if (event.type === 'MEMBER_LEFT' && isMe) return;
       if (event.type === 'MEMBER_LEFT' && event.memberId) forgetMember(event.memberId);
+      if (event.type === 'HOST_CHANGED') {
+        // Who may extend, end and hand over changed; the new host hears it in their own words.
+        void queryClient.invalidateQueries({ queryKey: tripKeys.one(tripId) });
+        refreshMembers();
+        setToast(isMe ? "You're the host now" : announce(event));
+        return;
+      }
       if (event.type === 'TRIP_EXTENDED') {
         void queryClient.invalidateQueries({ queryKey: tripKeys.one(tripId) });
         // A guest's pass runs to the old end time; a fresh one covers the extra time.
@@ -257,14 +268,25 @@ export function LiveMapPage({
   const behindMinutes = friends
     .filter((friend) => !friend.arrivedAt && etas[friend.memberId])
     .map((friend) => Math.round((etas[friend.memberId]?.durationS ?? 0) / 60));
-  const { sharing, you } = useLocationSharing({
+  const sharingOn = !tripOver && me?.sharing === true && !me.pausedAt;
+  // Guests have no settings, so theirs follows the default (on).
+  const saver = useBatterySaver(sharingOn && settings.batterySaver);
+  const { sharing, you, saving } = useLocationSharing({
     // Paused: no location is read at all, not just not sent.
-    enabled: !tripOver && me?.sharing === true && !me.pausedAt,
+    enabled: sharingOn,
+    saver,
     connected: socket.connection === 'live',
     send: socket.send,
     // Accounts that turned precise location off send a rough area; guests share as they agreed on joining.
     approximate: status === 'signedIn' && !settings.preciseLocation,
   });
+
+  // Said once each time saver mode starts; the top bar keeps showing it while it lasts.
+  const [toldSaving, setToldSaving] = useState(false);
+  if (saving !== toldSaving) {
+    setToldSaving(saving);
+    if (saving && !document.hidden) setToast('Battery saver on · fewer location updates');
+  }
 
   // A guest leaving ends their pass, so this device forgets them; a member goes back home.
   const leave = useMutation<void, Error, { finish: boolean }>({
@@ -431,6 +453,7 @@ export function LiveMapPage({
           code={code}
           status={statusText}
           live={!tripOver && socket.connection === 'live'}
+          saving={saving && !tripOver}
           back={
             view !== 'map'
               ? { to: `/trip/${tripId}`, label: 'Back to the map' }
@@ -611,6 +634,7 @@ export function LiveMapPage({
               : undefined
           }
           onExtend={() => setDialog('extend')}
+          onHandOver={() => setDialog('handOver')}
           onEnd={() => setDialog('end')}
           onLeave={() => {
             leave.reset();
@@ -737,6 +761,23 @@ export function LiveMapPage({
               />
             </>
           )}
+          <HandOverDialog
+            open={dialog === 'handOver'}
+            tripId={tripId}
+            friends={friends}
+            onClose={() => setDialog(null)}
+            onHandedOver={(_trip, leaveToo) => {
+              refreshMembers();
+              if (leaveToo) {
+                // The leave dialog shows the progress, and any error with a way to try again.
+                leave.reset();
+                setDialog('leave');
+                leave.mutate({ finish: false });
+              } else {
+                setDialog(null);
+              }
+            }}
+          />
           {!isHost && (
             <LeaveTripDialog
               open={dialog === 'leave'}

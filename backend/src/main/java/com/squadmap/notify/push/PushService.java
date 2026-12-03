@@ -137,6 +137,8 @@ public class PushService {
             case member_left -> settings.pushLeft();
             case ending_soon -> settings.pushEndingSoon();
             case trip_ended -> settings.pushTripEnded();
+            // Always sent: the trip now ends early only if they act, so they need to know.
+            case host_given -> true;
         };
     }
 

@@ -24,5 +24,6 @@ public record UpdateSettingsRequest(
         Boolean pushEndingSoon,
         Boolean pushTripEnded,
         Boolean preciseLocation,
-        Boolean keepHistory) {
+        Boolean keepHistory,
+        Boolean batterySaver) {
 }

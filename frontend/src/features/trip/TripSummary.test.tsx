@@ -25,6 +25,7 @@ const me: LiveMember = {
   arrivedAt: null,
   travelMode: null,
   pausedAt: null,
+  canHost: true,
 };
 const priya: LiveMember = { ...me, memberId: 'm-priya', displayName: 'Priya', role: 'host', you: false };
 const rohan: LiveMember = { ...me, memberId: 'm-rohan', displayName: 'Rohan', you: false };

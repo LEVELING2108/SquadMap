@@ -6,6 +6,32 @@ All notable changes to SquadMap are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-03
+
+A host can pass a running trip to a friend instead of ending it, and phones share their location more
+gently when the battery is low or the app is in the background. A build tool gets a security fix.
+
+### Added
+
+- Hand over host: the host can pass a running trip to a friend with an account from the trip menu, and
+  can leave in the same step. The friend can then add time and end the trip, gets an alert and a push
+  notification, and everyone on the trip sees who the host is now. Before this, a host who had to go
+  could only end the trip for everyone.
+- Battery saver: while the battery is under 20% and not charging, or the app is in the background,
+  the phone shares its location less often (every 10 s at most while moving, every 30 s standing still)
+  and without GPS, switching GPS back on by itself if the readings get too vague. A battery icon in the
+  top bar shows when it is on. It is on by default and can be turned off in Settings.
+
+### Changed
+
+- The README shows the tech stack as badges with logos and versions, and a one-line status under the
+  demo.
+
+### Security
+
+- terser 5.51.3 (GHSA-6jpm-p5cq-9q44). Vite and the service worker build use it to shrink code while
+  building; it does not ship in the app.
+
 ## [0.10.0] - 2026-12-01
 
 The landing page's text now scales with the screen and with the reader's text size setting, a development
@@ -448,7 +474,8 @@ Project foundations. No user-facing features yet.
 - Continuous integration: backend tests, frontend lint, type-check, unit tests and build, browser
   tests, a secret scan, and a guard that only lets `research` merge into `main`.
 
-[Unreleased]: https://github.com/LEVELING2108/SquadMap/compare/v0.10.0...research
+[Unreleased]: https://github.com/LEVELING2108/SquadMap/compare/v0.11.0...research
+[0.11.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/LEVELING2108/SquadMap/compare/v0.7.0...v0.8.0

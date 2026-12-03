@@ -153,12 +153,15 @@ describe('alert helpers', () => {
     expect(alertTitle(alert({ kind: 'member_left' }))).toBe('Aman left your trip');
     expect(alertTitle(alert({ kind: 'ending_soon' }))).toBe('Sharing ends soon');
     expect(alertTitle(alert({ kind: 'trip_ended', tripName: 'Lonavala trip' }))).toBe('Lonavala trip ended');
+    expect(alertTitle(alert({ kind: 'host_given', actorName: 'Priya' }))).toBe('Priya made you the host');
   });
 
   it('leads to the running trip, or to history once it is over', () => {
     expect(alertLink(alert({ kind: 'member_joined', tripLive: true }))).toBe('/trip/trip-1/invite');
     expect(alertLink(alert({ kind: 'ending_soon', tripLive: false }))).toBe('/me/history');
     expect(alertLink(alert({ kind: 'trip_ended', tripLive: false }))).toBe('/me/history');
+    expect(alertLink(alert({ kind: 'host_given', tripLive: true }))).toBe('/trip/trip-1');
+    expect(alertLink(alert({ kind: 'host_given', tripLive: false }))).toBe('/me/history');
   });
 
   it('knows today from yesterday', () => {

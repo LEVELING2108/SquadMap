@@ -204,6 +204,7 @@ async function asHostWithATrip(page: Page) {
     pushTripEnded: true,
     preciseLocation: true,
     keepHistory: true,
+    batterySaver: true,
   };
   await page.route('**/api/v1/me/settings', (route) => {
     if (route.request().method() === 'PATCH') {
@@ -1375,6 +1376,7 @@ async function asHostOnTheLiveMap(page: Page) {
           you: true,
           sharing: false,
           location: null,
+          canHost: true,
         },
         {
           memberId: 'm-aman',
@@ -1384,8 +1386,10 @@ async function asHostOnTheLiveMap(page: Page) {
           you: false,
           sharing: true,
           location: { lat: 18.56, lng: 73.91, acc: 10, ts: new Date().toISOString() },
+          canHost: true,
         },
         {
+          // Joined as a guest, so can't be handed the trip.
           memberId: 'm-rohan',
           displayName: 'Rohan',
           color: '#534AB7',
@@ -1393,6 +1397,7 @@ async function asHostOnTheLiveMap(page: Page) {
           you: false,
           sharing: false,
           location: null,
+          canHost: false,
         },
       ]),
     }),
@@ -1662,6 +1667,62 @@ async function asHostWithAChat(page: Page) {
   return { server, sent };
 }
 
+/** The host sharing on the live map, on a phone at 15% that isn't charging. */
+async function asHostOnALowBattery(page: Page) {
+  const server = await asHostOnTheLiveMap(page);
+  await page.context().grantPermissions(['geolocation']);
+  await page.context().setGeolocation({ latitude: 18.5204, longitude: 73.8567, accuracy: 30 });
+  await page.addInitScript(() => {
+    const battery = Object.assign(new EventTarget(), { level: 0.15, charging: false });
+    Object.defineProperty(navigator, 'getBattery', { value: () => Promise.resolve(battery) });
+  });
+  await page.route('**/api/v1/trips/trip-1/members', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([
+        {
+          memberId: 'm-priya',
+          displayName: 'Priya',
+          color: '#0F6E56',
+          role: 'host',
+          you: true,
+          sharing: true,
+          location: null,
+          canHost: true,
+        },
+      ]),
+    }),
+  );
+  return server;
+}
+
+test.describe('battery saver', () => {
+  for (const theme of THEMES) {
+    test(`says it is on, accessibly, in ${theme} mode`, async ({ page }) => {
+      const server = await asHostOnALowBattery(page);
+      await inTheme(page, theme);
+      await page.goto('/trip/trip-1');
+      await expect.poll(server.connected).toBe(true);
+
+      await expect(page.getByText('Battery saver on · fewer location updates')).toBeVisible();
+      await expect(page.getByText(/^Live · .* left, battery saver on$/)).toBeVisible();
+      await expectAccessible(page);
+    });
+  }
+
+  test('fits 320 px with the battery shown in the top bar', async ({ page }) => {
+    await asHostOnALowBattery(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/trip/trip-1');
+    await expect(page.getByText('Battery saver on · fewer location updates')).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
+});
+
 test.describe('trip chat', () => {
   for (const theme of THEMES) {
     test(`has no accessibility violations in ${theme} mode`, async ({ page }) => {
@@ -1759,6 +1820,10 @@ async function asHostWithAMenu(page: Page, leftMs = 3 * 3_600_000, role: 'host' 
     trip = { ...trip, status: 'ended' };
     return answer(route);
   });
+  await page.route('**/api/v1/trips/trip-1/host', (route) => {
+    trip = { ...trip, role: 'member' };
+    return answer(route);
+  });
   return server;
 }
 
@@ -1794,6 +1859,11 @@ test.describe('trip menu', () => {
       await expect(page.getByRole('dialog', { name: 'End this trip for everyone?' })).toBeVisible();
       await expectAccessible(page);
       await page.getByRole('button', { name: 'Keep sharing' }).click();
+
+      await page.getByRole('button', { name: 'Hand over host' }).click();
+      await expect(page.getByRole('dialog', { name: 'Hand over the trip' })).toBeVisible();
+      await expectAccessible(page);
+      await page.getByRole('button', { name: 'Keep hosting' }).click();
 
       await page.getByRole('button', { name: /Extend sharing time/ }).click();
       await expect(page.getByRole('dialog', { name: 'Extend sharing time' })).toBeVisible();
@@ -1848,6 +1918,35 @@ test.describe('trip menu', () => {
     await page.getByRole('button', { name: 'End trip', exact: true }).click();
     await expect(page).toHaveURL(/\/trip\/trip-1\/ended$/);
     await expect(page.getByRole('heading', { name: 'Trip complete' })).toBeVisible();
+  });
+
+  test('hands the trip to a friend with the keyboard, then offers leaving', async ({ page }) => {
+    const server = await asHostWithAMenu(page);
+    await page.goto('/trip/trip-1/menu');
+    await expect.poll(server.connected).toBe(true);
+
+    await page.getByRole('button', { name: 'Hand over host' }).focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Hand over the trip' });
+    await expect(dialog.getByRole('radio', { name: 'Aman' })).toBeChecked();
+    // Rohan joined as a guest, so isn't offered.
+    await expect(dialog.getByRole('radio')).toHaveCount(1);
+    await dialog.getByRole('button', { name: 'Make Aman host' }).focus();
+    const handOver = page.waitForRequest('**/api/v1/trips/trip-1/host');
+    await page.keyboard.press('Enter');
+    expect((await handOver).postDataJSON()).toEqual({ memberId: 'm-aman' });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    server.send('/topic/trip.trip-1.events', {
+      type: 'HOST_CHANGED',
+      memberId: 'm-aman',
+      displayName: 'Aman',
+      color: '#993C1D',
+      at: new Date().toISOString(),
+    });
+    await expect(page.getByText('Aman is the host now')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Leave trip' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'End trip for everyone' })).toHaveCount(0);
   });
 
   for (const width of [320, 390, 768]) {

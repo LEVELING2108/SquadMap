@@ -97,8 +97,46 @@ public class TripLifecycleService {
     }
 
     /**
+     * Gives the running trip to another member with an account, who can then extend and end it. The old host
+     * stays on as a member, so they can leave without ending the trip for everyone. Host only.
+     *
+     * @throws ApiException 404 when the member isn't on the trip, 422 {@code CANNOT_HOST} for a guest or the
+     *                      host themself, 409 {@code TOO_MANY_TRIPS} when they already run as many trips as
+     *                      anyone may
+     */
+    @Transactional
+    public TripResponse handOver(UUID tripId, UUID userId, UUID memberId) {
+        Trip trip = hostedLiveTrip(tripId, userId, "hand over");
+        TripMember oldHost = members.findByTripIdAndUserIdAndLeftAtIsNull(tripId, userId)
+                .orElseThrow(TripService::notFound);
+        TripMember newHost = members.findByIdAndTripIdAndLeftAtIsNull(memberId, tripId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND,
+                        "That person isn't on this trip any more."));
+        if (newHost.getId().equals(oldHost.getId())) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.CANNOT_HOST,
+                    "You're already the host. Choose someone else.");
+        }
+        if (!newHost.canHost()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.CANNOT_HOST,
+                    newHost.getDisplayName() + " joined as a guest. Only friends with an account can host.");
+        }
+        if (trips.countLiveHostedBy(newHost.getUserId(), clock.instant()) >= TripService.MAX_LIVE_HOSTED_TRIPS) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.TOO_MANY_TRIPS,
+                    newHost.getDisplayName() + " already runs " + TripService.MAX_LIVE_HOSTED_TRIPS
+                            + " trips, the most anyone can.");
+        }
+        trip.handOverTo(newHost.getUserId());
+        oldHost.changeRole(MemberRole.member);
+        newHost.changeRole(MemberRole.host);
+        live.hostChanged(newHost);
+        alerts.hostGiven(newHost.getUserId(), tripId, trip.getName(), oldHost.getDisplayName(), oldHost.getColor());
+        log.info("Trip {} handed to another member", tripId);
+        return tripService.get(tripId, Caller.user(userId));
+    }
+
+    /**
      * Takes the caller off the trip and ends their location sharing. The host can't leave their own
-     * trip; they end it instead, so a trip is never left without someone who can end it.
+     * trip; they end it or hand it over first, so a trip is never left without someone who can end it.
      */
     @Transactional
     public void leave(UUID tripId, Caller caller) {
@@ -111,7 +149,7 @@ public class TripLifecycleService {
                 .orElseThrow(TripService::notFound);
         if (member.getRole() == MemberRole.host) {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.HOST_CANNOT_LEAVE,
-                    "You're the host. End the trip for everyone instead.");
+                    "You're the host. Hand the trip to a friend first, or end it for everyone.");
         }
         Instant now = clock.instant();
         member.leave(now);

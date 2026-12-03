@@ -24,18 +24,20 @@ import java.util.Set;
  * @param pushTripEnded     ...when a trip you were on ends
  * @param preciseLocation   share your exact spot; off sends only a rough area (snapped on the phone and again here)
  * @param keepHistory       keep finished trips in your history; off removes them a day after they end
+ * @param batterySaver      share location less often, from Wi-Fi and the mobile network rather than GPS, when
+ *                          the battery is low or the app is in the background; off keeps full speed
  */
 public record UserSettings(boolean darkMap, DistanceUnit distanceUnit, int defaultShareHours, MapStyle mapStyle,
                            boolean chatDefault, boolean reduceMotion, TimeFormat timeFormat,
                            boolean pushJoined, boolean pushLeft, boolean pushEndingSoon, boolean pushTripEnded,
-                           boolean preciseLocation, boolean keepHistory) {
+                           boolean preciseLocation, boolean keepHistory, boolean batterySaver) {
 
     /** The sharing times a trip can be created with; matches the trip rules. */
     public static final Set<Integer> SHARE_HOURS = Set.of(1, 2, 4, 8);
 
     public static final UserSettings DEFAULTS =
             new UserSettings(false, DistanceUnit.km, 4, MapStyle.streets, true, false, TimeFormat.h12,
-                    true, false, true, true, true, true);
+                    true, false, true, true, true, true, true);
 
     public enum DistanceUnit { km, mi }
 
@@ -85,7 +87,8 @@ public record UserSettings(boolean darkMap, DistanceUnit distanceUnit, int defau
                 bool(stored, "pushEndingSoon", DEFAULTS.pushEndingSoon()),
                 bool(stored, "pushTripEnded", DEFAULTS.pushTripEnded()),
                 bool(stored, "preciseLocation", DEFAULTS.preciseLocation()),
-                bool(stored, "keepHistory", DEFAULTS.keepHistory()));
+                bool(stored, "keepHistory", DEFAULTS.keepHistory()),
+                bool(stored, "batterySaver", DEFAULTS.batterySaver()));
     }
 
     Map<String, Object> toJson() {
@@ -103,6 +106,7 @@ public record UserSettings(boolean darkMap, DistanceUnit distanceUnit, int defau
         json.put("pushTripEnded", pushTripEnded);
         json.put("preciseLocation", preciseLocation);
         json.put("keepHistory", keepHistory);
+        json.put("batterySaver", batterySaver);
         return json;
     }
 

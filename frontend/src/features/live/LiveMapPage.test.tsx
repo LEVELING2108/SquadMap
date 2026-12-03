@@ -28,6 +28,7 @@ const priya: LiveMember = {
   arrivedAt: null,
   travelMode: null,
   pausedAt: null,
+  canHost: true,
 };
 const aman: LiveMember = {
   memberId: 'm-aman',
@@ -40,6 +41,7 @@ const aman: LiveMember = {
   arrivedAt: null,
   travelMode: null,
   pausedAt: null,
+  canHost: true,
 };
 const rohan: LiveMember = {
   ...aman,
@@ -90,7 +92,10 @@ const calls = (key: string) =>
 function withLocation() {
   let onReading: PositionCallback | null = null;
   let onFailure: PositionErrorCallback | null = null;
-  const watchPosition = vi.fn((ok: PositionCallback, fail: PositionErrorCallback) => {
+  // The options say whether GPS was asked for (battery saver reads without it).
+  const watchPosition = vi.fn<
+    (ok: PositionCallback, fail: PositionErrorCallback, options?: PositionOptions) => number
+  >((ok, fail) => {
     onReading = ok;
     onFailure = fail;
     return 7;
@@ -224,6 +229,41 @@ describe('Live map', () => {
     expect(client.published).toHaveLength(1);
     expect(client.published[0]!.destination).toBe('/app/trip.trip-1.loc');
     expect(JSON.parse(client.published[0]!.body)).toMatchObject({ lat: 18.5679, lng: 73.9143, acc: 8 });
+  });
+
+  it('on a low battery, says battery saver is on and reads without GPS', async () => {
+    const battery = Object.assign(new EventTarget(), { level: 0.12, charging: false });
+    Object.defineProperty(navigator, 'getBattery', {
+      value: () => Promise.resolve(battery),
+      configurable: true,
+    });
+    const phone = withLocation();
+    serve([priya]);
+    await openLiveMap();
+
+    expect(await screen.findByText('Battery saver on · fewer location updates')).toBeInTheDocument();
+    expect(screen.getByText(', battery saver on')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(phone.watchPosition.mock.calls.at(-1)![2]).toMatchObject({ enableHighAccuracy: false }),
+    );
+    Reflect.deleteProperty(navigator, 'getBattery');
+  });
+
+  it('keeps full speed on a low battery when battery saver is turned off', async () => {
+    const battery = Object.assign(new EventTarget(), { level: 0.12, charging: false });
+    Object.defineProperty(navigator, 'getBattery', {
+      value: () => Promise.resolve(battery),
+      configurable: true,
+    });
+    const phone = withLocation();
+    serve([priya]);
+    renderApp('/trip/trip-1', { settings: { ...DEFAULT_SETTINGS, batterySaver: false } });
+    await waitFor(() => expect(phone.watchPosition).toHaveBeenCalled());
+    await act(() => Promise.resolve());
+
+    expect(screen.queryByText(', battery saver on')).not.toBeInTheDocument();
+    expect(phone.watchPosition.mock.calls.at(-1)![2]).toMatchObject({ enableHighAccuracy: true });
+    Reflect.deleteProperty(navigator, 'getBattery');
   });
 
   it('does not send readings too rough to show', async () => {

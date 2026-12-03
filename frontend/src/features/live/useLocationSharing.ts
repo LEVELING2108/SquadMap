@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { toArea } from '../../lib/map/geo';
+import { GPS_FALLBACK_MS, NORMAL_PACE, SAVER_PACE, type Pace } from './batterySaver';
 import type { LocationReading } from './liveTypes';
 
-/** The server refuses more than one update per 2 seconds. */
-export const MIN_INTERVAL_MS = 2_000;
-/** Standing still, a reading goes out this often anyway, so friends don't see the dot go stale. */
-export const KEEP_FRESH_MS = 15_000;
-/** Moving less than this between readings counts as standing still. */
-export const MIN_MOVE_M = 10;
+/** Standing still at normal pace, a reading goes out this often anyway. */
+export const KEEP_FRESH_MS = NORMAL_PACE.keepFreshMs;
 /** The server refuses readings vaguer than this. */
 export const MAX_ACCURACY_M = 200;
 /** A reading kept while offline is still worth sending for this long (the server's own limit). */
@@ -28,14 +25,20 @@ export function metresBetween(a: { lat: number; lng: number }, b: { lat: number;
 }
 
 /**
- * Whether a new reading is worth sending: never within 2 seconds of the last one; then when the person
- * has moved, or every 15 seconds when they haven't. Saves battery and data while standing still.
+ * Whether a new reading is worth sending: never within 2 seconds of the last one (10 with battery saver);
+ * then when the person has moved 10 m (25 m), or every 15 seconds (30 s) when they haven't. Saves battery
+ * and data while standing still.
  */
-export function shouldSend(last: Sent | null, next: { lat: number; lng: number }, now: number): boolean {
+export function shouldSend(
+  last: Sent | null,
+  next: { lat: number; lng: number },
+  now: number,
+  pace: Pace = NORMAL_PACE,
+): boolean {
   if (!last) return true;
   const elapsed = now - last.at;
-  if (elapsed < MIN_INTERVAL_MS) return false;
-  return metresBetween(last, next) >= MIN_MOVE_M || elapsed >= KEEP_FRESH_MS;
+  if (elapsed < pace.minIntervalMs) return false;
+  return metresBetween(last, next) >= pace.minMoveM || elapsed >= pace.keepFreshMs;
 }
 
 function toReading(position: GeolocationPosition): LocationReading {
@@ -59,18 +62,21 @@ export function roughly(reading: LocationReading): LocationReading {
  * Watches this phone's location while `enabled` and hands readings to `send`. With `approximate`, only the
  * rough area is sent; this phone still shows its own exact spot. The browser asks for
  * permission the first time. While the live connection is down, the newest reading is kept and sent once it
- * is back (older ones would be ignored anyway).
+ * is back (older ones would be ignored anyway). With `saver`, it reads and sends less often and without
+ * GPS; if the readings are then too vague to send for a minute, GPS comes back on until saver mode ends.
  */
 export function useLocationSharing({
   enabled,
   connected,
   send,
   approximate = false,
+  saver = false,
 }: {
   enabled: boolean;
   connected: boolean;
   send: (reading: LocationReading) => boolean;
   approximate?: boolean;
+  saver?: boolean;
 }) {
   // What the browser said; before it says anything, the state is worked out below.
   const [answer, setAnswer] = useState<'on' | 'denied' | null>(null);
@@ -79,25 +85,42 @@ export function useLocationSharing({
   const pending = useRef<LocationReading | null>(null);
   const sendRef = useRef(send);
   const approximateRef = useRef(approximate);
+  const [needGps, setNeedGps] = useState(false);
+  const pace: Pace = saver ? { ...SAVER_PACE, highAccuracy: needGps } : NORMAL_PACE;
+  const paceRef = useRef(pace);
   useEffect(() => {
     sendRef.current = send;
     approximateRef.current = approximate;
+    paceRef.current = pace;
   });
+  // GPS stays on for the rest of a saver spell once it was needed; the next spell tries without again.
+  const [saverBefore, setSaverBefore] = useState(saver);
+  if (saver !== saverBefore) {
+    setSaverBefore(saver);
+    if (!saver) setNeedGps(false);
+  }
 
   const supported =
     typeof navigator !== 'undefined' && typeof navigator.geolocation?.watchPosition === 'function';
 
+  const highAccuracy = pace.highAccuracy;
   useEffect(() => {
     if (!enabled || !supported) return;
     const geolocation = navigator.geolocation;
+    // When this watch last had a reading good enough to send (or started).
+    let usableAt = Date.now();
     const watch = geolocation.watchPosition(
       (position) => {
         const reading = toReading(position);
         setAnswer('on');
         setYou(reading);
-        if (reading.acc > MAX_ACCURACY_M) return;
         const now = Date.now();
-        if (!shouldSend(lastSent.current, reading, now)) return;
+        if (reading.acc > MAX_ACCURACY_M) {
+          if (!highAccuracy && now - usableAt >= GPS_FALLBACK_MS) setNeedGps(true);
+          return;
+        }
+        usableAt = now;
+        if (!shouldSend(lastSent.current, reading, now, paceRef.current)) return;
         const outgoing = approximateRef.current ? roughly(reading) : reading;
         if (sendRef.current(outgoing)) {
           lastSent.current = { lat: reading.lat, lng: reading.lng, at: now };
@@ -110,10 +133,12 @@ export function useLocationSharing({
         if (error.code === error.PERMISSION_DENIED) setAnswer('denied');
         // A timeout or no fix yet: the watch keeps trying by itself.
       },
-      { enableHighAccuracy: true, maximumAge: 5_000, timeout: 20_000 },
+      highAccuracy
+        ? { enableHighAccuracy: true, maximumAge: 5_000, timeout: 20_000 }
+        : { enableHighAccuracy: false, maximumAge: 15_000, timeout: 30_000 },
     );
     return () => geolocation.clearWatch(watch);
-  }, [enabled, supported]);
+  }, [enabled, supported, highAccuracy]);
 
   // Back online: send the reading kept while offline, if it is still recent enough.
   useEffect(() => {
@@ -131,5 +156,5 @@ export function useLocationSharing({
       : answer
         ? { kind: answer }
         : { kind: 'asking' };
-  return { sharing, you };
+  return { sharing, you, saving: enabled && saver };
 }

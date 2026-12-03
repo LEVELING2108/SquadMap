@@ -1,6 +1,16 @@
 import { useEffect, useRef, type ReactNode, type Ref } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ChevronRight, Clock, MapPinOff, Settings, Timer, UserPlus, X, type LucideIcon } from 'lucide-react';
+import {
+  ChevronRight,
+  Clock,
+  Crown,
+  MapPinOff,
+  Settings,
+  Timer,
+  UserPlus,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Switch } from '../../components/ui/Switch';
 
@@ -15,6 +25,8 @@ type TripMenuProps = {
   /** Settings live on the account, so guests have none. */
   hasSettings: boolean;
   onExtend: () => void;
+  /** Opens Hand over host; for the host only. */
+  onHandOver: () => void;
   onEnd: () => void;
   onLeave: () => void;
   /** Pausing your location, for someone sharing it; absent otherwise. */
@@ -46,8 +58,8 @@ function Words({ title, caption }: { title: string; caption?: ReactNode }) {
 const chevron = <ChevronRight aria-hidden="true" className="size-5 flex-none text-muted" />;
 
 /**
- * The trip menu (D5): a sheet over the dimmed map with the trip's actions. The host can add time and end
- * the trip for everyone; anyone else can leave. Esc, the close button or a tap on the map closes it.
+ * The trip menu (D5): a sheet over the dimmed map with the trip's actions. The host can add time, hand the
+ * trip to a friend and end it for everyone; anyone else can leave. Esc, the close button or a tap on the map closes it.
  */
 export function TripMenu({
   ref,
@@ -59,6 +71,7 @@ export function TripMenu({
   hasSettings,
   pause,
   onExtend,
+  onHandOver,
   onEnd,
   onLeave,
 }: TripMenuProps) {
@@ -141,6 +154,15 @@ export function TripMenu({
               </div>
             )}
           </li>
+          {isHost && (
+            <li>
+              <button type="button" onClick={onHandOver} aria-haspopup="dialog" className={row}>
+                <Tile Icon={Crown} tone="bg-amber-bg text-amber" />
+                <Words title="Hand over host" caption="Let a friend run the trip" />
+                {chevron}
+              </button>
+            </li>
+          )}
           {pause && (
             <li className="flex min-h-16 items-center py-2">
               <Switch

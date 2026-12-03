@@ -3,7 +3,7 @@
  * the same words for push notifications without loading the app.
  */
 
-export type AlertKind = 'member_joined' | 'member_left' | 'ending_soon' | 'trip_ended';
+export type AlertKind = 'member_joined' | 'member_left' | 'ending_soon' | 'trip_ended' | 'host_given';
 
 /** The facts an alert carries, in the inbox and in a push message alike. */
 export type AlertFacts = {
@@ -13,9 +13,13 @@ export type AlertFacts = {
   actorName: string | null;
 };
 
-/** Where tapping an alert leads: the running trip (hosts see its invite), or trip history once it's over. */
+/**
+ * Where tapping an alert leads: the running trip (hosts see its invite; a new host the map they now run), or
+ * trip history once it's over.
+ */
 export function alertLink(alert: AlertFacts & { tripLive: boolean }): string {
   if (!alert.tripLive || alert.kind === 'trip_ended') return '/me/history';
+  if (alert.kind === 'host_given') return `/trip/${encodeURIComponent(alert.tripId)}`;
   return `/trip/${encodeURIComponent(alert.tripId)}/invite`;
 }
 
@@ -30,6 +34,8 @@ export function alertTitle(alert: AlertFacts): string {
       return 'Sharing ends soon';
     case 'trip_ended':
       return `${alert.tripName} ended`;
+    case 'host_given':
+      return `${alert.actorName ?? 'The host'} made you the host`;
   }
 }
 
@@ -48,7 +54,13 @@ export function pushBody(alert: AlertFacts): string {
 /** What a push message from the server holds (see PushService on the server). */
 export type PushMessage = AlertFacts & { alertId: string };
 
-const KINDS: readonly AlertKind[] = ['member_joined', 'member_left', 'ending_soon', 'trip_ended'];
+const KINDS: readonly AlertKind[] = [
+  'member_joined',
+  'member_left',
+  'ending_soon',
+  'trip_ended',
+  'host_given',
+];
 
 /**
  * The notification for a push message, or null for one the app doesn't understand (say, sent by a newer

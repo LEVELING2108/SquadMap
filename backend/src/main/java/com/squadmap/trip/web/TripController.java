@@ -9,6 +9,7 @@ import com.squadmap.common.security.CurrentUser;
 import com.squadmap.common.web.IdempotencyKeys;
 import com.squadmap.trip.dto.CreateTripRequest;
 import com.squadmap.trip.dto.ExtendTripRequest;
+import com.squadmap.trip.dto.HandOverRequest;
 import com.squadmap.trip.dto.InviteResponse;
 import com.squadmap.trip.dto.TripResponse;
 import com.squadmap.trip.dto.TripSummaryResponse;
@@ -128,9 +129,20 @@ public class TripController {
         return lifecycle.end(tripId, CurrentUser.id(token));
     }
 
+    @PostMapping("/{tripId}/host")
+    @Operation(summary = "Hand the trip to another member (host only)",
+            description = "They need an account; they can then extend and end it, and get a host_given alert. "
+                    + "The caller stays on as a member and may leave. Everyone hears HOST_CHANGED. "
+                    + "422 CANNOT_HOST for a guest or the host themself, 409 TOO_MANY_TRIPS when they already "
+                    + "run 3 trips, 404 when they aren't on the trip.")
+    public TripResponse handOver(@AuthenticationPrincipal Jwt token, @PathVariable UUID tripId,
+                                 @Valid @RequestBody HandOverRequest request) {
+        return lifecycle.handOver(tripId, CurrentUser.id(token), request.memberId());
+    }
+
     @DeleteMapping("/{tripId}/members/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Leave the trip", description = "Open to members and guests. The host ends the trip instead.")
+    @Operation(summary = "Leave the trip", description = "Open to members and guests. The host hands the trip over or ends it instead.")
     public void leave(@AuthenticationPrincipal Jwt token, @PathVariable UUID tripId) {
         lifecycle.leave(tripId, Caller.from(token));
     }

@@ -9,5 +9,7 @@ public enum AlertKind {
     /** Your trip's sharing ends in 10 minutes or less. */
     ending_soon,
     /** A trip you were on has ended. */
-    trip_ended
+    trip_ended,
+    /** The host handed you their trip; the alert names who. */
+    host_given
 }
