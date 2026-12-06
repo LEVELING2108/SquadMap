@@ -71,7 +71,7 @@
     "workbox-window": "^7.4.1"
   },
   "overrides": {
-    "minimatch": "^11.0.8",
+    "minimatch": "^11.0.10",
     "workbox-build": {
       "glob": "^14.0.6"
     }
