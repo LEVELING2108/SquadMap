@@ -24,7 +24,7 @@
         <argLine></argLine>
         <springdoc.version>3.2.0</springdoc.version>
         <bouncycastle.version>1.87</bouncycastle.version>
-        <sentry.version>8.66.0</sentry.version>
+        <sentry.version>8.67.0</sentry.version>
         <bucket4j.version>8.23.0</bucket4j.version>
         <!--
           Newer patch releases than Spring Boot 4.1.3 picks, each fixing published security issues
